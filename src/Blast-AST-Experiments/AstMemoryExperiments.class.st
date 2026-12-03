@@ -57,6 +57,155 @@ AstMemoryExperiments class >> allCommentsLength [
 ]
 
 { #category : 'classes and traits' }
+AstMemoryExperiments class >> allCompiledMethodsAndBlocksDo: aBlock [
+
+	self allDefinedMethodsDo: [ :aMethod |
+		aBlock value: aMethod.
+		aMethod allBlocksDo: aBlock.	
+	]
+]
+
+{ #category : 'souce code space' }
+AstMemoryExperiments class >> allCompiledMethodsByteCodeSizeInMemory [
+	|res|
+	res :=0.
+	
+	self allCompiledMethodsAndBlocksDo:  [ :aMethod | 
+		res := res + (aMethod endPC - aMethod initialPC + 1)  roundUpTo: 8.
+	].
+
+	^res
+	
+]
+
+{ #category : 'souce code space' }
+AstMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeInMemory [
+	|res set|
+	res :=0.
+	
+	set := IdentitySet new.
+	
+	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
+			"Select the references only to proper literals"
+			res := res + ((aCompiledCode literals select: #isLiteral) size * Smalltalk vm wordSize).
+		
+			aCompiledCode literalsDo: [ :aLiteral |
+				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
+					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set).
+					res := res + Smalltalk vm wordSize.
+				].
+				
+				aLiteral isLiteral ifTrue: [
+					"If the Literal if not an immediate also store the size of the structe it points to"
+					res := res +  (self literalSizeInMemory: aLiteral visited: set)
+				].
+			 ].
+	].
+		
+	self allDefinedMethodsDo:  [ :aCompiledMethod |
+		"Store the selector plus its pointer"
+		res := res + Smalltalk vm wordSize.
+		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
+		
+		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|			
+			methodProperties := aCompiledMethod penultimateLiteral.
+			methodProperties pragmasDo: [ :aPragma |
+				"Store the pointers to the arguments and selector"
+				res := res + (2 * Smalltalk vm wordSize).				
+				
+				res := res + (self literalSizeInMemory: aPragma selector visited: set).
+				res := res + (self literalSizeInMemory: aPragma arguments visited: set).
+			]
+		 ]
+	].
+
+	^res
+]
+
+{ #category : 'souce code space' }
+AstMemoryExperiments class >> allCompiledMethodsLiteralsSizeInMemory [
+	|res set|
+	res :=0.
+	
+	set := IdentitySet new.
+	
+	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
+			aCompiledCode literalsDo: [ :aLiteral |
+				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [					
+					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)									
+				].
+				
+				aLiteral isLiteral ifTrue: [
+					"If the Literal if not an immediate store the size of the structe it points to"
+					res := res +  (self literalSizeInMemory: aLiteral visited: set)
+				].				
+			 ].
+	].
+		
+	self allDefinedMethodsDo:  [ :aCompiledMethod |
+		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
+		
+		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
+			methodProperties := aCompiledMethod penultimateLiteral.
+			
+			methodProperties pragmasDo: [ :aPragma |
+				res := res +  (self literalSizeInMemory: aPragma selector visited: set).				
+				res := res + (self literalSizeInMemory: aPragma arguments visited: set).				
+			]
+		 ]
+	].
+
+	^res
+]
+
+{ #category : 'souce code space' }
+AstMemoryExperiments class >> allCompiledMethodsSizeInMemory [
+	|res set|
+	res :=0.
+	
+	set := IdentitySet new.
+	
+	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
+		res := res + aCompiledCode sizeInMemory.
+		
+		aCompiledCode allLiterals
+			reject: [ :aLiteral | aLiteral isCompiledBlock or: [ aLiteral isCompiledMethod or: [ aLiteral isMethodProperties  ] ] ]
+			thenDo: [ :aLiteral |
+				(aLiteral  isKindOf: Variable) ifTrue: [
+					res := res +  (self literalSizeInMemory: (aLiteral name) visited: set)
+				].			
+				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
+					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)
+				].
+			
+				"(aLiteral isLiteral or: [ { Variable. BlockClosure . Association. TFSameThreadRunner. TFExternalFunction. Class . TFDerivedType . ExternalAddress} anySatisfy: [ :klass | aLiteral isKindOf:klass ]) ifTrue: [ "
+	
+				(aLiteral isLiteral or: [ { Variable. BlockClosure . Association } anySatisfy: [ :klass | aLiteral isKindOf:klass ] ]) ifTrue: [
+					res := res +  (self literalSizeInMemory: aLiteral visited: set)			
+				].			
+			 ].
+	].
+		
+	self allDefinedMethodsDo:  [ :aCompiledMethod |
+		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
+			methodProperties := aCompiledMethod penultimateLiteral.
+			
+			res := res + methodProperties sizeInMemory .
+			(self literalSizeInMemory: methodProperties selector visited: set).
+			
+			methodProperties pragmasDo: [ :aPragma |
+				res := res +  aPragma sizeInMemory.
+				res := res +  (self literalSizeInMemory: aPragma selector visited: set).
+				res := res +  (self literalSizeInMemory: aPragma arguments visited: set)
+				
+			]
+		 ]
+	].
+
+	^res
+]
+
+{ #category : 'classes and traits' }
 AstMemoryExperiments class >> allDefinedMethods [
 	|res|
 	res := OrderedCollection new: self allDefinedMethodsCount .
@@ -111,13 +260,8 @@ AstMemoryExperiments class >> allMethodsAstsDo: aBlock [
 	]
 ]
 
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allMethodsIncluding: aLiteralKind [
-	^ self countMethodsMatching: (self literalsPatterns at: aLiteralKind)
-]
-
 { #category : 'nodes' }
-AstMemoryExperiments class >> allMethodsNodeCount [
+AstMemoryExperiments class >> allMethodsAstsNodeCount [
 	|count|	
 	count := 0.
 
@@ -129,7 +273,7 @@ AstMemoryExperiments class >> allMethodsNodeCount [
 ]
 
 { #category : 'souce code space' }
-AstMemoryExperiments class >> allMethodsSizeInMemory [
+AstMemoryExperiments class >> allMethodsAstsSizeInMemory [
 	|res|
 	res :=0.
 	
@@ -140,6 +284,11 @@ AstMemoryExperiments class >> allMethodsSizeInMemory [
 ]
 
 { #category : 'classes and traits' }
+AstMemoryExperiments class >> allMethodsIncluding: aLiteralKind [
+	^ self countMethodsMatching: (self literalsPatterns at: aLiteralKind)
+]
+
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> allSourceCodeSizeInMemory [
 	|result|
 	result := 0.	
@@ -149,7 +298,7 @@ AstMemoryExperiments class >> allSourceCodeSizeInMemory [
 	^ result
 ]
 
-{ #category : 'classes and traits' }
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> allSourceCodeZippedSizeInMemory [
 	|result|
 	result := 0.	
@@ -173,7 +322,7 @@ AstMemoryExperiments class >> assignmentsCount [
 { #category : 'nodes' }
 AstMemoryExperiments class >> avgNodesPerMethod [
 	
-	^(self allMethodsNodeCount / self allMethodsCount) printShowingDecimalPlaces: 5 
+	^(self allMethodsAstsNodeCount / self allMethodsCount) printShowingDecimalPlaces: 5 
 ]
 
 { #category : 'sequences' }
@@ -361,6 +510,32 @@ AstMemoryExperiments class >> integerNodesByBaseCountAndPercentages [
 ]
 
 { #category : 'helper methods' }
+AstMemoryExperiments class >> literalSizeInMemory: aLiteral visited: visited [
+	| total |
+
+ 	(visited includes: aLiteral) ifTrue: [ ^ 0 ].
+	"(aLiteral isLiteral not and: [(aLiteral isKindOf: BlockClosure) not] ) ifTrue: [ self break ]."
+  	 visited add: aLiteral.
+
+   	 total := aLiteral sizeInMemory.
+
+    	aLiteral isArray ifTrue: [
+     		aLiteral do: [ :each |
+            		total := total + (self literalSizeInMemory: each visited: visited)
+		]
+	].
+
+	(aLiteral isKindOf: ScaledDecimal) ifTrue: [
+ 	       total := total
+  	          + (self literalSizeInMemory: aLiteral numerator visited: visited)
+   	          + (self literalSizeInMemory: aLiteral denominator visited: visited)
+    	          + (self literalSizeInMemory: aLiteral scale visited: visited)
+    	].
+
+    	^ total
+]
+
+{ #category : 'helper methods' }
 AstMemoryExperiments class >> literalsPatterns [
 	^ Dictionary new
 		add: #literals				->	'`{:node | node isLiteralNode and: [ node isLiteralArray not ] }';
@@ -525,7 +700,7 @@ AstMemoryExperiments class >> removeMethodsSourceAtTheImage [
 	methodsSource := OrderedCollection new.
 ]
 
-{ #category : 'souce code space' }
+{ #category : 'saving' }
 AstMemoryExperiments class >> saveMethodsAstsAtTheImage [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
 	
@@ -534,7 +709,7 @@ AstMemoryExperiments class >> saveMethodsAstsAtTheImage [
 	
 ]
 
-{ #category : 'souce code space' }
+{ #category : 'saving' }
 AstMemoryExperiments class >> saveMethodsAstsAtTheImageWithNoComments [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
 	
@@ -548,7 +723,7 @@ AstMemoryExperiments class >> saveMethodsAstsAtTheImageWithNoComments [
 	
 ]
 
-{ #category : 'souce code space' }
+{ #category : 'saving' }
 AstMemoryExperiments class >> saveMethodsBonsaiAstsAtTheImage [
 	methodsBonsaiAsts := OrderedCollection new: self allDefinedMethodsCount.
 
@@ -557,14 +732,14 @@ AstMemoryExperiments class >> saveMethodsBonsaiAstsAtTheImage [
 	])
 ]
 
-{ #category : 'souce code space' }
+{ #category : 'saving' }
 AstMemoryExperiments class >> saveMethodsSourceAtTheImage [
 	methodsSource := OrderedCollection new: self allDefinedMethodsCount .
 	
 	self allDefinedMethodsDo: [ :aMethod | methodsSource add: aMethod sourceCode ]
 ]
 
-{ #category : 'souce code space' }
+{ #category : 'saving' }
 AstMemoryExperiments class >> saveNothing [
 	methodsAsts := nil.
 	methodsSource := nil.

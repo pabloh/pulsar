@@ -34,14 +34,34 @@ Class {
 }
 
 { #category : 'as yet unclassified' }
+Flufo >> arr [
+	|a b c|
+	
+	a := { 2 . 4. 3 . }.
+	b := #[23 35 53 53 23 35 53 53 23 35 53 53 23 35 53 53 71 75 71 75 71 75 71 75].
+	c := #('pepe' 'pepo' ('pepe' ('pepe' 'pipo'))).
+		
+	^ a + b+c.
+]
+
+{ #category : 'as yet unclassified' }
+Flufo >> bar [
+	|var|
+		
+	var :=  Symbol allSymbols size + Smalltalk globals size + biz.
+	
+	^   var 
+]
+
+{ #category : 'as yet unclassified' }
 Flufo >> foo [
 	"esto es un comentario en un metodo"
 	|var bir|
 	
 	bir := 'asdas'.
-	var := [ 3 + 24 + 1.0 + 322s4 ] value.
+	var := [ [ 3 + 24 + 1.0 + 322s4 ] value + [ Symbol allSymbols size + 1 ] ] value + ([  99 ] value ).
 
-	^ foo +  var "comentario".
+	^ baz +  var "comentario".
 ]
 
 { #category : 'as yet unclassified' }
