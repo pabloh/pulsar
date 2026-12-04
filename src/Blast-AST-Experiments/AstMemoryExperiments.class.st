@@ -57,9 +57,17 @@ AstMemoryExperiments class >> allCommentsLength [
 ]
 
 { #category : 'classes and traits' }
+AstMemoryExperiments class >> allCompiledMethods [
+	|res|
+	res := OrderedCollection new: self allDefinedMethodsCount .
+	self allCompiledMethodsDo: [ :aMethod | res add: aMethod ].
+	^ res
+]
+
+{ #category : 'classes and traits' }
 AstMemoryExperiments class >> allCompiledMethodsAndBlocksDo: aBlock [
 
-	self allDefinedMethodsDo: [ :aMethod |
+	self allCompiledMethodsDo: [ :aMethod |
 		aBlock value: aMethod.
 		aMethod allBlocksDo: aBlock.	
 	]
@@ -76,6 +84,15 @@ AstMemoryExperiments class >> allCompiledMethodsByteCodeSizeInMemory [
 
 	^res
 	
+]
+
+{ #category : 'classes and traits' }
+AstMemoryExperiments class >> allCompiledMethodsDo: aBlock [
+	"CompiledMethod allInstancesDo: aBlock would include not installed methods" 
+	
+	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | 
+		aBehavior methodDictionary do: [ :aMethod |aBlock cull: aMethod ]
+	]
 ]
 
 { #category : 'souce code space' }
@@ -102,7 +119,7 @@ AstMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeInMemor
 			 ].
 	].
 		
-	self allDefinedMethodsDo:  [ :aCompiledMethod |
+	self allCompiledMethodsDo:  [ :aCompiledMethod |
 		"Store the selector plus its pointer"
 		res := res + Smalltalk vm wordSize.
 		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
@@ -142,7 +159,7 @@ AstMemoryExperiments class >> allCompiledMethodsLiteralsSizeInMemory [
 			 ].
 	].
 		
-	self allDefinedMethodsDo:  [ :aCompiledMethod |
+	self allCompiledMethodsDo:  [ :aCompiledMethod |
 		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
 		
 		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
@@ -186,20 +203,27 @@ AstMemoryExperiments class >> allCompiledMethodsSizeInMemory [
 			 ].
 	].
 		
-	self allDefinedMethodsDo:  [ :aCompiledMethod |
+	self allCompiledMethodsDo:  [ :aCompiledMethod |		
 		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
 			methodProperties := aCompiledMethod penultimateLiteral.
-			
+						
 			res := res + methodProperties sizeInMemory .
 			(self literalSizeInMemory: methodProperties selector visited: set).
 			
 			methodProperties pragmasDo: [ :aPragma |
 				res := res +  aPragma sizeInMemory.
 				res := res +  (self literalSizeInMemory: aPragma selector visited: set).
-				res := res +  (self literalSizeInMemory: aPragma arguments visited: set)
-				
-			]
-		 ]
+				res := res +  (self literalSizeInMemory: aPragma arguments visited: set)				
+			].
+		
+			(methodProperties properties associationsSelect: [ :anAssociation|
+				#(extensionPackage traitSource) includes: anAssociation key
+			]) associationsDo: [ :anAssociation | 
+				res := res +  (self literalSizeInMemory: anAssociation key visited: set).
+				res := res + anAssociation sizeInMemory.	
+				"Dont count the associated Class, Trait or Protocol at the value"
+			] .
+		].
 	].
 
 	^res
