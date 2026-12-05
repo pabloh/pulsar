@@ -88,10 +88,14 @@ AstMemoryExperiments class >> allCompiledMethodsByteCodeSizeInMemory [
 
 { #category : 'classes and traits' }
 AstMemoryExperiments class >> allCompiledMethodsDo: aBlock [
-	"CompiledMethod allInstancesDo: aBlock would include not installed methods" 
-	
-	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | 
-		aBehavior methodDictionary do: [ :aMethod |aBlock cull: aMethod ]
+	"CompiledMethod allInstancesDo: aBlock would include not installed methods"
+
+	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | | packageName | 
+		packageName := aBehavior package name.
+		"Skip methods from Blast/Pulsar"
+		((packageName beginsWith: 'Blast') or: [ packageName beginsWith: 'Pulsar' ]) ifFalse: [
+			aBehavior methodDictionary do: [ :aMethod | aBlock cull: aMethod ]
+		]
 	]
 ]
 
@@ -249,11 +253,9 @@ AstMemoryExperiments class >> allDefinedMethodsCount [
 
 { #category : 'classes and traits' }
 AstMemoryExperiments class >> allDefinedMethodsDo: aBlock [
-	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | 
-		aBehavior methodDictionary do: [ :aMethod |
-			aMethod isFromTrait ifFalse: [ aBlock cull: aMethod ]
-	]
-]
+	self allCompiledMethodsDo: [ :aMethod |
+		aMethod isFromTrait ifFalse: [ aBlock cull: aMethod ]
+	].
 ]
 
 { #category : 'identifiers' }
