@@ -3,7 +3,7 @@ A BonsaiExperiments is a class consisting of AST memory footpring making use of 
 "
 Class {
 	#name : 'FWExperiments',
-	#superclass : 'Object',
+	#superclass : 'MemoryExperiments',
 	#category : 'Blast-AST-Experiments',
 	#package : 'Blast-AST-Experiments'
 }

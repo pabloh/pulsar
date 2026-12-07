@@ -34,6 +34,12 @@ Class {
 }
 
 { #category : 'as yet unclassified' }
+Flufo class >> qux [
+
+'class side method'
+]
+
+{ #category : 'as yet unclassified' }
 Flufo >> arr [
 	|a b c|
 	
@@ -48,7 +54,7 @@ Flufo >> arr [
 Flufo >> bar [
 	|var|
 		
-	var :=  Symbol allSymbols size + Smalltalk globals size + biz.
+	var :=  Symbol allSymbols size + Smalltalk globals count + biz.
 	
 	^   var 
 ]

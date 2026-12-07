@@ -4,7 +4,7 @@ An AstMemoryProfile is a class for helping profiling AST memory footpring.
 "
 Class {
 	#name : 'AstMemoryExperiments',
-	#superclass : 'Object',
+	#superclass : 'MemoryExperiments',
 	#classInstVars : [
 		'browserEnvironment',
 		'methodsSource',
@@ -14,20 +14,6 @@ Class {
 	#category : 'Blast-AST-Experiments',
 	#package : 'Blast-AST-Experiments'
 }
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allClassesTraitsAndMetaClasesDo: aBlock [
-
-	^ Smalltalk globals allBehaviorsDo: aBlock 
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allClassesTraitsAndMetaClasses [
-	"There is no similar method at RBBrowserEnvironment 
-		(also RBBrowserEnvironment>>allMetaClasses seems to be broken)"
-
-	^ Smalltalk globals allBehaviors
-]
 
 { #category : 'comments' }
 AstMemoryExperiments class >> allCommentsCount [
@@ -54,208 +40,6 @@ AstMemoryExperiments class >> allCommentsLength [
 				length := length + comment last - comment first + 1 ] ] ].
 	
 	^length.
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allCompiledMethods [
-	|res|
-	res := OrderedCollection new: self allDefinedMethodsCount .
-	self allCompiledMethodsDo: [ :aMethod | res add: aMethod ].
-	^ res
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allCompiledMethodsAndBlocksDo: aBlock [
-
-	self allCompiledMethodsDo: [ :aMethod |
-		aBlock value: aMethod.
-		aMethod allBlocksDo: aBlock.	
-	]
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allCompiledMethodsByteCodeSizeInMemory [
-	|res|
-	res :=0.
-	
-	self allCompiledMethodsAndBlocksDo:  [ :aMethod | 
-		res := res + (aMethod endPC - aMethod initialPC + 1)  roundUpTo: 8.
-	].
-
-	^res
-	
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allCompiledMethodsDo: aBlock [
-	"CompiledMethod allInstancesDo: aBlock would include not installed methods"
-
-	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | | packageName | 
-		packageName := aBehavior package name.
-		"Skip methods from Blast/Pulsar"
-		((packageName beginsWith: 'Blast') or: [ packageName beginsWith: 'Pulsar' ]) ifFalse: [
-			aBehavior methodDictionary do: [ :aMethod | aBlock cull: aMethod ]
-		]
-	]
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeInMemory [
-	|res set|
-	res :=0.
-	
-	set := IdentitySet new.
-	
-	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
-			"Select the references only to proper literals"
-			res := res + ((aCompiledCode literals select: #isLiteral) size * Smalltalk vm wordSize).
-		
-			aCompiledCode literalsDo: [ :aLiteral |
-				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set).
-					res := res + Smalltalk vm wordSize.
-				].
-				
-				aLiteral isLiteral ifTrue: [
-					"If the Literal if not an immediate also store the size of the structe it points to"
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)
-				].
-			 ].
-	].
-		
-	self allCompiledMethodsDo:  [ :aCompiledMethod |
-		"Store the selector plus its pointer"
-		res := res + Smalltalk vm wordSize.
-		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
-		
-		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|			
-			methodProperties := aCompiledMethod penultimateLiteral.
-			methodProperties pragmasDo: [ :aPragma |
-				"Store the pointers to the arguments and selector"
-				res := res + (2 * Smalltalk vm wordSize).				
-				
-				res := res + (self literalSizeInMemory: aPragma selector visited: set).
-				res := res + (self literalSizeInMemory: aPragma arguments visited: set).
-			]
-		 ]
-	].
-
-	^res
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allCompiledMethodsLiteralsSizeInMemory [
-	|res set|
-	res :=0.
-	
-	set := IdentitySet new.
-	
-	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
-			aCompiledCode literalsDo: [ :aLiteral |
-				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [					
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)									
-				].
-				
-				aLiteral isLiteral ifTrue: [
-					"If the Literal if not an immediate store the size of the structe it points to"
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)
-				].				
-			 ].
-	].
-		
-	self allCompiledMethodsDo:  [ :aCompiledMethod |
-		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
-		
-		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
-			methodProperties := aCompiledMethod penultimateLiteral.
-			
-			methodProperties pragmasDo: [ :aPragma |
-				res := res +  (self literalSizeInMemory: aPragma selector visited: set).				
-				res := res + (self literalSizeInMemory: aPragma arguments visited: set).				
-			]
-		 ]
-	].
-
-	^res
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allCompiledMethodsSizeInMemory [
-	|res set|
-	res :=0.
-	
-	set := IdentitySet new.
-	
-	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
-		res := res + aCompiledCode sizeInMemory.
-		
-		aCompiledCode allLiterals
-			reject: [ :aLiteral | aLiteral isCompiledBlock or: [ aLiteral isCompiledMethod or: [ aLiteral isMethodProperties  ] ] ]
-			thenDo: [ :aLiteral |
-				(aLiteral  isKindOf: Variable) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral name) visited: set)
-				].			
-				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)
-				].
-			
-				"(aLiteral isLiteral or: [ { Variable. BlockClosure . Association. TFSameThreadRunner. TFExternalFunction. Class . TFDerivedType . ExternalAddress} anySatisfy: [ :klass | aLiteral isKindOf:klass ]) ifTrue: [ "
-	
-				(aLiteral isLiteral or: [ { Variable. BlockClosure . Association } anySatisfy: [ :klass | aLiteral isKindOf:klass ] ]) ifTrue: [
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)			
-				].			
-			 ].
-	].
-		
-	self allCompiledMethodsDo:  [ :aCompiledMethod |		
-		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
-			methodProperties := aCompiledMethod penultimateLiteral.
-						
-			res := res + methodProperties sizeInMemory .
-			(self literalSizeInMemory: methodProperties selector visited: set).
-			
-			methodProperties pragmasDo: [ :aPragma |
-				res := res +  aPragma sizeInMemory.
-				res := res +  (self literalSizeInMemory: aPragma selector visited: set).
-				res := res +  (self literalSizeInMemory: aPragma arguments visited: set)				
-			].
-		
-			(methodProperties properties associationsSelect: [ :anAssociation|
-				#(extensionPackage traitSource) includes: anAssociation key
-			]) associationsDo: [ :anAssociation | 
-				res := res +  (self literalSizeInMemory: anAssociation key visited: set).
-				res := res + anAssociation sizeInMemory.	
-				"Dont count the associated Class, Trait or Protocol at the value"
-			] .
-		].
-	].
-
-	^res
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allDefinedMethods [
-	|res|
-	res := OrderedCollection new: self allDefinedMethodsCount .
-	self allDefinedMethodsDo: [ :aMethod | res add: aMethod ].
-	^ res
-	
-	"^ self allClassesTraitsAndMetaClasses flatCollect: [ :class | class methodDict ] as: OrderedCollection"
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allDefinedMethodsCount [
-	|result|
-	result := 0.	
-	self allDefinedMethodsDo: [ result := result + 1 ].
-	^ result
-]
-
-{ #category : 'classes and traits' }
-AstMemoryExperiments class >> allDefinedMethodsDo: aBlock [
-	self allCompiledMethodsDo: [ :aMethod |
-		aMethod isFromTrait ifFalse: [ aBlock cull: aMethod ]
-	].
 ]
 
 { #category : 'identifiers' }
@@ -312,26 +96,6 @@ AstMemoryExperiments class >> allMethodsAstsSizeInMemory [
 { #category : 'classes and traits' }
 AstMemoryExperiments class >> allMethodsIncluding: aLiteralKind [
 	^ self countMethodsMatching: (self literalsPatterns at: aLiteralKind)
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allSourceCodeSizeInMemory [
-	|result|
-	result := 0.	
-	self allDefinedMethodsDo: [ :aMethod  |
-		result := result + aMethod sourceCode sizeInMemory 
-	].
-	^ result
-]
-
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> allSourceCodeZippedSizeInMemory [
-	|result|
-	result := 0.	
-	self allDefinedMethodsDo: [ :aMethod  |
-		result := result + aMethod sourceCode zipped sizeInMemory 
-	].
-	^ result
 ]
 
 { #category : 'assignments' }
@@ -447,12 +211,12 @@ AstMemoryExperiments class >> countLiteralsByValueFor: aLiteralKind [
 { #category : 'literals' }
 AstMemoryExperiments class >> countMethodsMatching: aSourcePattern [
 	| counter |
-	^ self allDefinedMethods
-		groupedBy: [ :method | 
+	^ self allMethodsAsts 
+		groupedBy: [ :ast | 
 			counter := 0.
-			RBParseTreeSearcher new
+			OCParseTreeSearcher new
 				matches: aSourcePattern do: [ :node :owner | counter := counter + 1 ];
-				executeTree: method ast.
+				executeTree: ast.
 			counter ]
 ]
 
@@ -533,32 +297,6 @@ AstMemoryExperiments class >> integerNodesByBaseCountAndPercentages [
 	^ self countAndPercentangesFor: (self integerNodesByBase collect: [:set| set size]) using: totalIntegerNodes.
 	
 	
-]
-
-{ #category : 'helper methods' }
-AstMemoryExperiments class >> literalSizeInMemory: aLiteral visited: visited [
-	| total |
-
- 	(visited includes: aLiteral) ifTrue: [ ^ 0 ].
-	"(aLiteral isLiteral not and: [(aLiteral isKindOf: BlockClosure) not] ) ifTrue: [ self break ]."
-  	 visited add: aLiteral.
-
-   	 total := aLiteral sizeInMemory.
-
-    	aLiteral isArray ifTrue: [
-     		aLiteral do: [ :each |
-            		total := total + (self literalSizeInMemory: each visited: visited)
-		]
-	].
-
-	(aLiteral isKindOf: ScaledDecimal) ifTrue: [
- 	       total := total
-  	          + (self literalSizeInMemory: aLiteral numerator visited: visited)
-   	          + (self literalSizeInMemory: aLiteral denominator visited: visited)
-    	          + (self literalSizeInMemory: aLiteral scale visited: visited)
-    	].
-
-    	^ total
 ]
 
 { #category : 'helper methods' }
@@ -769,7 +507,7 @@ AstMemoryExperiments class >> saveMethodsSourceAtTheImage [
 AstMemoryExperiments class >> saveNothing [
 	methodsAsts := nil.
 	methodsSource := nil.
-	methodsBonsaiAsts := nil.
+	methodsBonsaiAsts := nil. 
 	
 	
 ]
