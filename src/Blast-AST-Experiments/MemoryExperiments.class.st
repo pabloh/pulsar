@@ -34,6 +34,14 @@ MemoryExperiments class >> allCompiledMethodsAndBlocksDo: aBlock [
 ]
 
 { #category : 'classes and traits' }
+MemoryExperiments class >> allCompiledMethodsCount [
+	|result|
+	result := 0.	
+	self allCompiledMethodsDo: [ result := result + 1 ].
+	^ result
+]
+
+{ #category : 'classes and traits' }
 MemoryExperiments class >> allCompiledMethodsDo: aBlock [
 	"CompiledMethod allInstancesDo: aBlock would include not installed methods"
 
