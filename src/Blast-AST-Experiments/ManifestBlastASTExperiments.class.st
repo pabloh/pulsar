@@ -13,7 +13,7 @@ Class {
 ManifestBlastASTExperiments class >> ruleBadMessageRule2V1FalsePositive [
 
 	<ignoreForCoverage>
-	^ #(#(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #allCompiledMethodsSizeInMemory #true)) #'2026-11-27T10:29:33.925723-03:00') #(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #literalSizeInMemory:visited: #true)) #'2026-12-02T16:02:01.038571-03:00') #(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #allCompiledMethodsLiteralsAndReferencesSizeInMemory #true)) #'2026-12-06T17:56:05.712522-03:00') )
+	^ #(#(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #allCompiledMethodsSizeInMemory #true)) #'2026-11-27T10:29:33.925723-03:00') #(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #recursiveSizeInMemory:visited: #true)) #'2026-12-02T16:02:01.038571-03:00') #(#(#RGMethodDefinition #(#'AstMemoryExperiments class' #allCompiledMethodsLiteralsAndReferencesSizeInMemory #true)) #'2026-12-06T17:56:05.712522-03:00') )
 ]
 
 { #category : 'code-critics' }

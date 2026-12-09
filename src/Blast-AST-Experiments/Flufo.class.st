@@ -65,7 +65,7 @@ Flufo >> foo [
 	|var bir|
 	
 	bir := 'asdas'.
-	var := [ [ 3 + 24 + 1.0 + 322s4 ] value + [ Symbol allSymbols size + 1 ] ] value + ([  99 ] value ).
+	var := [ [ 3 + 24 + 1.0 + 322s4 ] value + [ Symbol allSymbols size + 1 ] ] value + ([ 'aaa' ] value ).
 
 	^ baz +  var "comentario".
 ]
@@ -89,7 +89,7 @@ Flufo >> foo: arg1 bar: arg2 qux: arg3 [
 	
 	temp := 1.
 
-	^ [ temp + 3 + 4 + 1.0 "comentario" ] value.
+	^ [ temp + 3 + 4 + 1.0 "comentario" ] value + [ 66 ] value.
 ]
 
 { #category : 'as yet unclassified' }

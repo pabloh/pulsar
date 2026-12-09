@@ -30,19 +30,16 @@ MemoryExperiments class >> allCompiledMethods [
 { #category : 'classes and traits' }
 MemoryExperiments class >> allCompiledMethodsAndBlocksDo: aBlock [
 
-	self allCompiledMethodsDo: [ :aMethod |
-		aBlock value: aMethod.
-		aMethod allBlocksDo: aBlock.	
-	]
+	self allCompiledMethodsDo: [ :aMethod |	aMethod withAllBlocksDo: aBlock ]
 ]
 
 { #category : 'classes and traits' }
 MemoryExperiments class >> allCompiledMethodsDo: aBlock [
 	"CompiledMethod allInstancesDo: aBlock would include not installed methods"
 
+	"Skip methods from Blast/Pulsar"
 	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | | packageName | 
-		packageName := aBehavior package name.
-		"Skip methods from Blast/Pulsar"
+		packageName := aBehavior package name.		
 		((packageName beginsWith: 'Blast') or: [ packageName beginsWith: 'Pulsar' ]) ifFalse: [
 			aBehavior methodDictionary do: [ :aMethod | aBlock cull: aMethod ]
 		]
@@ -75,7 +72,7 @@ MemoryExperiments class >> allDefinedMethodsDo: aBlock [
 ]
 
 { #category : 'helper methods' }
-MemoryExperiments class >> literalSizeInMemory: aLiteral visited: visited [
+MemoryExperiments class >> recursiveSizeInMemory: aLiteral visited: visited [
 	| total |
 
  	(visited includes: aLiteral) ifTrue: [ ^ 0 ].
@@ -86,15 +83,15 @@ MemoryExperiments class >> literalSizeInMemory: aLiteral visited: visited [
 
     	aLiteral isArray ifTrue: [
      		aLiteral do: [ :each |
-            		total := total + (self literalSizeInMemory: each visited: visited)
+            		total := total + (self recursiveSizeInMemory: each visited: visited)
 		]
 	].
 
 	(aLiteral isKindOf: ScaledDecimal) ifTrue: [
  	       total := total
-  	          + (self literalSizeInMemory: aLiteral numerator visited: visited)
-   	          + (self literalSizeInMemory: aLiteral denominator visited: visited)
-    	          + (self literalSizeInMemory: aLiteral scale visited: visited)
+  	          + (self recursiveSizeInMemory: aLiteral numerator visited: visited)
+   	          + (self recursiveSizeInMemory: aLiteral denominator visited: visited)
+    	          + (self recursiveSizeInMemory: aLiteral scale visited: visited)
     	].
 
     	^ total

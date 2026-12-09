@@ -34,13 +34,13 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeIn
 		
 			aCompiledCode literalsDo: [ :aLiteral |
 				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set).
+					res := res +  (self recursiveSizeInMemory: (aLiteral literal) visited: set).
 					res := res + Smalltalk vm wordSize.
 				].
 				
 				aLiteral isLiteral ifTrue: [
 					"If the Literal if not an immediate also store the size of the structe it points to"
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)
+					res := res +  (self recursiveSizeInMemory: aLiteral visited: set)
 				].
 			 ].
 	].
@@ -48,7 +48,7 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeIn
 	self allCompiledMethodsDo:  [ :aCompiledMethod |
 		"Store the selector plus its pointer"
 		res := res + Smalltalk vm wordSize.
-		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
+		res := res + (self recursiveSizeInMemory: aCompiledMethod selector visited: set).
 		
 		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|			
 			methodProperties := aCompiledMethod penultimateLiteral.
@@ -56,8 +56,8 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsLiteralsAndReferencesSizeIn
 				"Store the pointers to the arguments and selector"
 				res := res + (2 * Smalltalk vm wordSize).				
 				
-				res := res + (self literalSizeInMemory: aPragma selector visited: set).
-				res := res + (self literalSizeInMemory: aPragma arguments visited: set).
+				res := res + (self recursiveSizeInMemory: aPragma selector visited: set).
+				res := res + (self recursiveSizeInMemory: aPragma arguments visited: set).
 			]
 		 ]
 	].
@@ -75,25 +75,25 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsLiteralsSizeInMemory [
 	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
 			aCompiledCode literalsDo: [ :aLiteral |
 				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [					
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)									
+					res := res +  (self recursiveSizeInMemory: (aLiteral literal) visited: set)									
 				].
 				
 				aLiteral isLiteral ifTrue: [
 					"If the Literal if not an immediate store the size of the structe it points to"
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)
+					res := res +  (self recursiveSizeInMemory: aLiteral visited: set)
 				].				
 			 ].
 	].
 		
 	self allCompiledMethodsDo:  [ :aCompiledMethod |
-		res := res + (self literalSizeInMemory: aCompiledMethod selector visited: set).
+		res := res + (self recursiveSizeInMemory: aCompiledMethod selector visited: set).
 		
 		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
 			methodProperties := aCompiledMethod penultimateLiteral.
 			
 			methodProperties pragmasDo: [ :aPragma |
-				res := res +  (self literalSizeInMemory: aPragma selector visited: set).				
-				res := res + (self literalSizeInMemory: aPragma arguments visited: set).				
+				res := res +  (self recursiveSizeInMemory: aPragma selector visited: set).				
+				res := res + (self recursiveSizeInMemory: aPragma arguments visited: set).				
 			]
 		 ]
 	].
@@ -104,48 +104,52 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsLiteralsSizeInMemory [
 { #category : 'souce code space' }
 ByteCodeMemoryExperiments class >> allCompiledMethodsSizeInMemory [
 	|res set|
-	res :=0.
-	
+	res :=0.	
 	set := IdentitySet new.
 	
 	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
-		res := res + aCompiledCode sizeInMemory.
+		res := res + (self recursiveSizeInMemory: aCompiledCode  visited: set).
 		
 		aCompiledCode allLiterals
 			reject: [ :aLiteral | aLiteral isCompiledBlock or: [ aLiteral isCompiledMethod or: [ aLiteral isMethodProperties  ] ] ]
 			thenDo: [ :aLiteral |
 				(aLiteral  isKindOf: Variable) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral name) visited: set)
+					res := res +  (self recursiveSizeInMemory: (aLiteral name) visited: set)
 				].
 				(aLiteral isKindOf: ConstantBlockClosure) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral literal) visited: set)
+					res := res +  (self recursiveSizeInMemory: (aLiteral literal) visited: set)
 				].
-			
+				aLiteral isAssociation ifTrue: [
+   					aLiteral key ifNotNil: [ :key |
+        					res := res + (self recursiveSizeInMemory: key visited: set)
+					].
+				].
+				
 				"(aLiteral isLiteral or: [ { Variable. BlockClosure . Association. TFSameThreadRunner. TFExternalFunction. Class . TFDerivedType . ExternalAddress} anySatisfy: [ :klass | aLiteral isKindOf:klass ]) ifTrue: [ "
 	
 				(aLiteral isLiteral or: [ { Variable. BlockClosure . Association } anySatisfy: [ :klass | aLiteral isKindOf:klass ] ]) ifTrue: [
-					res := res +  (self literalSizeInMemory: aLiteral visited: set)			
+					res := res +  (self recursiveSizeInMemory: aLiteral visited: set)			
 				].			
 			 ].
 	].
 		
-	self allCompiledMethodsDo:  [ :aCompiledMethod |		
+	self allCompiledMethodsDo:  [ :aCompiledMethod |	
 		aCompiledMethod penultimateLiteral isMethodProperties ifTrue: [ |methodProperties|
 			methodProperties := aCompiledMethod penultimateLiteral.
 						
 			res := res + methodProperties sizeInMemory .
-			(self literalSizeInMemory: methodProperties selector visited: set).
+			res := res + (self recursiveSizeInMemory: methodProperties selector visited: set).
 			
 			methodProperties pragmasDo: [ :aPragma |
 				res := res +  aPragma sizeInMemory.
-				res := res +  (self literalSizeInMemory: aPragma selector visited: set).
-				res := res +  (self literalSizeInMemory: aPragma arguments visited: set)				
+				res := res +  (self recursiveSizeInMemory: aPragma selector visited: set).
+				res := res +  (self recursiveSizeInMemory: aPragma arguments visited: set)				
 			].
 		
 			(methodProperties properties associationsSelect: [ :anAssociation|
 				#(extensionPackage traitSource) includes: anAssociation key
 			]) associationsDo: [ :anAssociation | 
-				res := res +  (self literalSizeInMemory: anAssociation key visited: set).
+				res := res +  (self recursiveSizeInMemory: anAssociation key visited: set).
 				res := res + anAssociation sizeInMemory.	
 				"Dont count the associated Class, Trait or Protocol at the value"
 			] .
@@ -156,7 +160,7 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsSizeInMemory [
 ]
 
 { #category : 'souce code space' }
-ByteCodeMemoryExperiments class >> allCompiledMethodsVariableNamesSizeInMemory [
+ByteCodeMemoryExperiments class >> allCompiledMethodsVariablesNamesSizeInMemory [ 
 	|res set|
 	res :=0.
 	
@@ -165,7 +169,7 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsVariableNamesSizeInMemory [
 	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
 			aCompiledCode allLiterals do: [ :aLiteral |
 				(aLiteral isKindOf: Variable) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral name) visited: set)
+					res := res +  (self recursiveSizeInMemory: (aLiteral name) visited: set)
 				].
 			 ].
 	].
@@ -174,7 +178,7 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsVariableNamesSizeInMemory [
 ]
 
 { #category : 'souce code space' }
-ByteCodeMemoryExperiments class >> allCompiledMethodsVariableSizeInMemory [
+ByteCodeMemoryExperiments class >> allCompiledMethodsVariablesSizeInMemory [
 	|res set|
 	res :=0.
 	
@@ -183,8 +187,8 @@ ByteCodeMemoryExperiments class >> allCompiledMethodsVariableSizeInMemory [
 	self allCompiledMethodsAndBlocksDo:  [ :aCompiledCode |
 			aCompiledCode allLiterals do: [ :aLiteral |
 				(aLiteral isKindOf: Variable) ifTrue: [
-					res := res +  (self literalSizeInMemory: (aLiteral) visited: set).
-					res := res +  (self literalSizeInMemory: (aLiteral name) visited: set)
+					res := res +  (self recursiveSizeInMemory: (aLiteral) visited: set).
+					res := res +  (self recursiveSizeInMemory: (aLiteral name) visited: set)
 				].
 			 ].
 	].
