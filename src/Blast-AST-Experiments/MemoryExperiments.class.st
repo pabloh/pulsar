@@ -104,3 +104,9 @@ MemoryExperiments class >> recursiveSizeInMemory: aLiteral visited: visited [
 
     	^ total
 ]
+
+{ #category : 'saving' }
+MemoryExperiments class >> saveNothing [
+	AstMemoryExperiments saveNothing.
+	SourceMemoryExperiments saveNothing 
+]

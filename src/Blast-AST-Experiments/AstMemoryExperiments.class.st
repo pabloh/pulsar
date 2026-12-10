@@ -7,7 +7,6 @@ Class {
 	#superclass : 'MemoryExperiments',
 	#classInstVars : [
 		'browserEnvironment',
-		'methodsSource',
 		'methodsAsts',
 		'methodsBonsaiAsts'
 	],
@@ -128,7 +127,6 @@ AstMemoryExperiments class >> blockNodesByReturn [
 
 { #category : 'souce code space' }
 AstMemoryExperiments class >> clearMethodsStructures [
-	methodsSource := nil.
 	methodsAsts := nil.
 	methodsBonsaiAsts := nil.
 	
@@ -367,11 +365,6 @@ AstMemoryExperiments class >> methodsBonsaiAsts [
 	^methodsBonsaiAsts
 ]
 
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> methodsSource [
-	^methodsSource
-]
-
 { #category : 'comments' }
 AstMemoryExperiments class >> methodsWithComments [
 
@@ -459,11 +452,6 @@ AstMemoryExperiments class >> removeMethodsAstsAtTheImage [
 	methodsAsts  := OrderedCollection new.
 ]
 
-{ #category : 'souce code space' }
-AstMemoryExperiments class >> removeMethodsSourceAtTheImage [
-	methodsSource := OrderedCollection new.
-]
-
 { #category : 'saving' }
 AstMemoryExperiments class >> saveMethodsAstsAtTheImage [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
@@ -497,16 +485,8 @@ AstMemoryExperiments class >> saveMethodsBonsaiAstsAtTheImage [
 ]
 
 { #category : 'saving' }
-AstMemoryExperiments class >> saveMethodsSourceAtTheImage [
-	methodsSource := OrderedCollection new: self allDefinedMethodsCount .
-	
-	self allDefinedMethodsDo: [ :aMethod | methodsSource add: aMethod sourceCode ]
-]
-
-{ #category : 'saving' }
 AstMemoryExperiments class >> saveNothing [
 	methodsAsts := nil.
-	methodsSource := nil.
 	methodsBonsaiAsts := nil. 
 	
 	
