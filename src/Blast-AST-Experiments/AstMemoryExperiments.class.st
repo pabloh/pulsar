@@ -452,7 +452,7 @@ AstMemoryExperiments class >> removeMethodsAstsAtTheImage [
 	methodsAsts  := OrderedCollection new.
 ]
 
-{ #category : 'saving' }
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> saveMethodsAstsAtTheImage [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
 	
@@ -461,14 +461,15 @@ AstMemoryExperiments class >> saveMethodsAstsAtTheImage [
 	
 ]
 
-{ #category : 'saving' }
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> saveMethodsAstsAtTheImageWithNoComments [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
 	
 	self allMethodsAstsDo: [ :ast |		
 		AstNodeProcessor  clearComments: ast.
 		ast source: nil.
-		ast  clearReplacements. 
+		ast clearReplacements.
+		ast clearNodeReplacements.
 		methodsAsts add: ast 
 	]
 	
@@ -484,7 +485,7 @@ AstMemoryExperiments class >> saveMethodsBonsaiAstsAtTheImage [
 	])
 ]
 
-{ #category : 'saving' }
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> saveNothing [
 	methodsAsts := nil.
 	methodsBonsaiAsts := nil. 
