@@ -1,28 +1,39 @@
 "
-An AstNodeProcessor is a helper class that allows iterating over every node onver an RBParse subtree.
-
-Instance Variables
-	block:		<Object>
-
-block
-	- xxxxx
-
+I measure the size of an AST in bytes. By default I skip formatting metadata.
+Set includeWhitespace to true to count parentheses, punctuation and keyword
+positions, and the source text of literals.
 "
 Class {
 	#name : 'AstSizeInMemoryVisitor',
 	#superclass : 'OCProgramNodeVisitor',
 	#instVars : [
-		'result'
+		'result',
+		'includeWhitespace'
 	],
 	#category : 'Blast-AST-Experiments',
 	#package : 'Blast-AST-Experiments'
 }
 
-{ #category : 'as yet unclassified' }
+{ #category : 'instance creation' }
+AstSizeInMemoryVisitor class >> newWithWhitespace [
+
+	^ self new
+		includeWhitespace: true;
+		yourself
+]
+
+{ #category : 'measuring' }
 AstSizeInMemoryVisitor class >> sizeInMemoryFor: aNodeTree [
 
-	^(self new
-		visitNode: aNodeTree)
+	^ self sizeInMemoryFor: aNodeTree includeWhitespace: false
+]
+
+{ #category : 'measuring' }
+AstSizeInMemoryVisitor class >> sizeInMemoryFor: aNodeTree includeWhitespace: aBoolean [
+
+	^ self new
+		includeWhitespace: aBoolean;
+		visitNode: aNodeTree;
 		result
 ]
 
@@ -43,7 +54,7 @@ AstSizeInMemoryVisitor >> addCollectionSizeToResult: aCollection [
 { #category : 'accessing' }
 AstSizeInMemoryVisitor >> addKeywordsPositionsToResultFor: aNode [
 	|aKeywordsPositions|
-	
+
 	aKeywordsPositions := aNode instVarNamed: #keywordsPositions. 
 
 	aKeywordsPositions ifNotNil: [ 
@@ -53,7 +64,8 @@ AstSizeInMemoryVisitor >> addKeywordsPositionsToResultFor: aNode [
 
 { #category : 'accessing' }
 AstSizeInMemoryVisitor >> addNodeSizeToResult: aTreeNode [
-	result := result + aTreeNode sizeInMemory 
+
+	result := result + aTreeNode sizeInMemory
 ]
 
 { #category : 'accessing' }
@@ -82,9 +94,24 @@ AstSizeInMemoryVisitor >> addValueSizeToResult:  aValue [
 		       ifTrue: 0  ifFalse: [ aValue sizeInMemory ])
 ]
 
+{ #category : 'controlling' }
+AstSizeInMemoryVisitor >> ifIncludeWhitespace: aBlock [
+
+	includeWhitespace ifTrue: aBlock
+]
+
 { #category : 'accessing' }
+AstSizeInMemoryVisitor >> includeWhitespace: aBoolean [
+
+	includeWhitespace := aBoolean
+]
+
+{ #category : 'initialization' }
 AstSizeInMemoryVisitor >> initialize [
-	result := 0
+
+	super initialize.
+	result := 0.
+	includeWhitespace := false
 ]
 
 { #category : 'accessing' }
@@ -97,8 +124,7 @@ AstSizeInMemoryVisitor >> visitAnnotationMarkNode: aAnnotationValueNode [
 
 	self addNodeSizeToResult: aAnnotationValueNode.	
 	self addCollectionSizeToResult: aAnnotationValueNode arguments.
-	
-	self addParenthesisSizeToResultFor: aAnnotationValueNode.  "TODO: Count?"
+	self ifIncludeWhitespace: [ self addParenthesisSizeToResultFor: aAnnotationValueNode ].
 	
 	"NOT IMPLEMENTED: super visitAnnotationMarkNode: aAnnotationValueNode."
 	(aAnnotationValueNode isCascaded not or: [ aAnnotationValueNode isFirstCascaded ])
@@ -114,8 +140,9 @@ AstSizeInMemoryVisitor >> visitArrayNode: anArrayNode [
 	self addNodeSizeToResult: anArrayNode.
 	
 	self addCollectionSizeToResult: anArrayNode statements.
-	self addCollectionSizeToResult: anArrayNode periods.  "TODO: Count?"
-	self addParenthesisSizeToResultFor: anArrayNode.  "TODO: Count?"
+	self ifIncludeWhitespace: [
+		self addCollectionSizeToResult: anArrayNode periods.
+		self addParenthesisSizeToResultFor: anArrayNode ].
 	
 	super visitArrayNode: anArrayNode.
 ]
@@ -124,9 +151,8 @@ AstSizeInMemoryVisitor >> visitArrayNode: anArrayNode [
 AstSizeInMemoryVisitor >> visitAssignmentNode: anAssignmentNode [
 
 	self addNodeSizeToResult: anAssignmentNode.
-	
-	self addParenthesisSizeToResultFor: anAssignmentNode.  "TODO: Count?"
-		
+	self ifIncludeWhitespace: [ self addParenthesisSizeToResultFor: anAssignmentNode ].
+
 	super visitAssignmentNode: anAssignmentNode.
 
 ]
@@ -136,11 +162,10 @@ AstSizeInMemoryVisitor >> visitBlockNode: aBlockNode [
 
 	self addNodeSizeToResult: aBlockNode.
 	
-	self  addCollectionSizeToResult: aBlockNode arguments.
-	self addParenthesisSizeToResultFor: aBlockNode.  "TODO: Count?"		
-	self addCollectionSizeToResult: aBlockNode colons.  "TODO: Count?"
-
-	
+	self addCollectionSizeToResult: aBlockNode arguments.
+	self ifIncludeWhitespace: [
+		self addParenthesisSizeToResultFor: aBlockNode.
+		self addCollectionSizeToResult: aBlockNode colons ].
 	
 	super visitBlockNode: aBlockNode 
 ]
@@ -151,8 +176,9 @@ AstSizeInMemoryVisitor >> visitCascadeNode: aCascadeNode [
 	self addNodeSizeToResult: aCascadeNode.
 	
 	self addCollectionSizeToResult: aCascadeNode messages.
-	self addParenthesisSizeToResultFor: aCascadeNode.  "TODO: Count?"		
-	self addCollectionSizeToResult: aCascadeNode semicolons .  "TODO: Count?"
+	self ifIncludeWhitespace: [
+		self addParenthesisSizeToResultFor: aCascadeNode.
+		self addCollectionSizeToResult: aCascadeNode semicolons ].
 	
 	super visitCascadeNode: aCascadeNode 
 ]
@@ -162,7 +188,7 @@ AstSizeInMemoryVisitor >> visitLiteralArrayNode: aRBLiteralArrayNode [
 
 	self addNodeSizeToResult: aRBLiteralArrayNode.
 	self addCollectionSizeToResult: aRBLiteralArrayNode contents.
-	self addParenthesisSizeToResultFor: aRBLiteralArrayNode.  "TODO: Count?"		
+	self ifIncludeWhitespace: [ self addParenthesisSizeToResultFor: aRBLiteralArrayNode ].
 	
 	super visitLiteralArrayNode: aRBLiteralArrayNode 
 ]
@@ -172,8 +198,9 @@ AstSizeInMemoryVisitor >> visitLiteralValueNode: aLiteralValueNode [
 
 	self addNodeSizeToResult: aLiteralValueNode.
 	
-	self addParenthesisSizeToResultFor: aLiteralValueNode.  "TODO: Count?"		
-	self addValueSizeToResult: aLiteralValueNode sourceText . "TODO: Count?"
+	self ifIncludeWhitespace: [
+		self addParenthesisSizeToResultFor: aLiteralValueNode.
+		self addValueSizeToResult: aLiteralValueNode sourceText ].
 	
 	self addValueSizeToResult: aLiteralValueNode value.
 ]
@@ -183,8 +210,9 @@ AstSizeInMemoryVisitor >> visitMessageNode: aMessageNode [
 
 	self addNodeSizeToResult: aMessageNode.
 	
-	self addKeywordsPositionsToResultFor: aMessageNode .  "TODO: Count?"
-	self addParenthesisSizeToResultFor: aMessageNode .  "TODO: Count?"
+	self ifIncludeWhitespace: [
+		self addKeywordsPositionsToResultFor: aMessageNode.
+		self addParenthesisSizeToResultFor: aMessageNode ].
 	self addCollectionSizeToResult: aMessageNode arguments.
 
 	super visitMessageNode: aMessageNode 
@@ -195,14 +223,13 @@ AstSizeInMemoryVisitor >> visitMethodNode: aMethodNode [
 	"Ignore measuring: 
 		- scope: specific for semantic analisys	
 		- selector: is a Symbol
-		- keywordPositions: TODO: Count?
 		- source: because we want to reproduce it
 		- replacements and nodeReplacements: specific for refactoring
 		- compilationToContext: specific for compiler
 		- bcToASTCache: specific for debugger"
 
 	self addNodeSizeToResult: aMethodNode.
-	self addKeywordsPositionsToResultFor: aMethodNode.  "TODO: Count?"
+	self ifIncludeWhitespace: [ self addKeywordsPositionsToResultFor: aMethodNode ].
 	self addCollectionSizeToResult: aMethodNode arguments.
 	self addCollectionSizeToResult: aMethodNode pragmas.
 	
@@ -214,7 +241,7 @@ AstSizeInMemoryVisitor >> visitPragmaNode: aPragmaNode [
 
 	self addNodeSizeToResult: aPragmaNode.
 	self addCollectionSizeToResult: aPragmaNode arguments.
-	self addKeywordsPositionsToResultFor: aPragmaNode.  "TODO: Count?"
+	self ifIncludeWhitespace: [ self addKeywordsPositionsToResultFor: aPragmaNode ].
 	
 	super visitPragmaNode: aPragmaNode
 ]
@@ -232,8 +259,7 @@ AstSizeInMemoryVisitor >> visitSelectorNode: aSelectorNode [
 	"Ignore 'measuredSize value' since is a Symbol"
 	self addNodeSizeToResult:  aSelectorNode.
 
-	"NOT keywordsPositions"
-	self addCollectionSizeToResult: aSelectorNode keywordPositions.  "TODO: Count?"
+	self ifIncludeWhitespace: [ self addCollectionSizeToResult: aSelectorNode keywordPositions ]
 ]
 
 { #category : 'visiting' }
@@ -241,7 +267,7 @@ AstSizeInMemoryVisitor >> visitSequenceNode: aSequenceNode [
 
 	self addNodeSizeToResult: aSequenceNode.
 	
-	self addCollectionSizeToResult: aSequenceNode  periods. "TODO: Count periods?"
+	self ifIncludeWhitespace: [ self addCollectionSizeToResult: aSequenceNode periods ].
 	self addCollectionSizeToResult: aSequenceNode  statements.
 	self addCollectionSizeToResult: aSequenceNode  temporaries.
 	
@@ -254,7 +280,5 @@ AstSizeInMemoryVisitor >> visitVariableNode: aVariableNode [
 	"Ignore Symbol at 'aVariableNode name' because it should be already at 'Symbol>>SymbolTable'"
 	"Ignore variable at 'aVariableNode variable' since is only relevant for Semantic Analisys"
 	self addNodeSizeToResult: aVariableNode.
-	
-	self addParenthesisSizeToResultFor: aVariableNode.  "TODO: Count?"
-
+	self ifIncludeWhitespace: [ self addParenthesisSizeToResultFor: aVariableNode ]
 ]
