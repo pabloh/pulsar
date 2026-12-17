@@ -142,7 +142,8 @@ AstSizeInMemoryVisitor >> visitArrayNode: anArrayNode [
 	self addCollectionSizeToResult: anArrayNode statements.
 	self ifIncludeWhitespace: [
 		self addCollectionSizeToResult: anArrayNode periods.
-		self addParenthesisSizeToResultFor: anArrayNode ].
+		self addParenthesisSizeToResultFor: anArrayNode
+	].
 	
 	super visitArrayNode: anArrayNode.
 ]
@@ -165,7 +166,8 @@ AstSizeInMemoryVisitor >> visitBlockNode: aBlockNode [
 	self addCollectionSizeToResult: aBlockNode arguments.
 	self ifIncludeWhitespace: [
 		self addParenthesisSizeToResultFor: aBlockNode.
-		self addCollectionSizeToResult: aBlockNode colons ].
+		self addCollectionSizeToResult: aBlockNode colons
+	].
 	
 	super visitBlockNode: aBlockNode 
 ]
@@ -178,7 +180,8 @@ AstSizeInMemoryVisitor >> visitCascadeNode: aCascadeNode [
 	self addCollectionSizeToResult: aCascadeNode messages.
 	self ifIncludeWhitespace: [
 		self addParenthesisSizeToResultFor: aCascadeNode.
-		self addCollectionSizeToResult: aCascadeNode semicolons ].
+		self addCollectionSizeToResult: aCascadeNode semicolons
+	].
 	
 	super visitCascadeNode: aCascadeNode 
 ]
@@ -200,7 +203,8 @@ AstSizeInMemoryVisitor >> visitLiteralValueNode: aLiteralValueNode [
 	
 	self ifIncludeWhitespace: [
 		self addParenthesisSizeToResultFor: aLiteralValueNode.
-		self addValueSizeToResult: aLiteralValueNode sourceText ].
+		self addValueSizeToResult: aLiteralValueNode sourceText
+	].
 	
 	self addValueSizeToResult: aLiteralValueNode value.
 ]
@@ -212,7 +216,8 @@ AstSizeInMemoryVisitor >> visitMessageNode: aMessageNode [
 	
 	self ifIncludeWhitespace: [
 		self addKeywordsPositionsToResultFor: aMessageNode.
-		self addParenthesisSizeToResultFor: aMessageNode ].
+		self addParenthesisSizeToResultFor: aMessageNode
+	].
 	self addCollectionSizeToResult: aMessageNode arguments.
 
 	super visitMessageNode: aMessageNode 

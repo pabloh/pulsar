@@ -41,7 +41,8 @@ AstSizeInMemoryVisitorTest >> testCascadeAndMessagePositions [
 	cascade := OCParser parseExpression: 'target at: key; yourself'.
 	positionsSize := cascade messages sum: [ :message |
 		(self collectionSize: message keywordsPositions)
-			+ (self collectionSize: message selectorNode keywordPositions) ].
+			+ (self collectionSize: message selectorNode keywordPositions)
+	].
 	self assert: cascade addsWhitespaceSize:
 		(self collectionSize: cascade semicolons) + positionsSize
 ]

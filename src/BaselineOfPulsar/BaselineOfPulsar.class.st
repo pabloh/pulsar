@@ -17,5 +17,6 @@ BaselineOfPulsar >> baseline: spec [
 				package: 'Blast';	
 				package: 'Blast-Tests' with: [ spec requires: #('Blast') ];
 				package: 'Blast-AST-Experiments' with: [ spec requires: #('Blast' 'Pulsar-Flyweight') ];
-				package: 'Pulsar-Flyweight' ]
+				package: 'Pulsar-Flyweight'
+		]
 ]
