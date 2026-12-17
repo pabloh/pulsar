@@ -92,6 +92,17 @@ AstMemoryExperiments class >> allMethodsAstsSizeInMemory [
 	
 ]
 
+{ #category : 'souce code space' }
+AstMemoryExperiments class >> allMethodsAstsWithFormatingSizeInMemory [
+	|res|
+	res :=0.
+	
+	self allMethodsAstsDo: [ :ast |  	res := res + (AstSizeInMemoryVisitor sizeInMemoryFor: ast includeWhitespace: true)	].
+			
+	^res
+	
+]
+
 { #category : 'classes and traits' }
 AstMemoryExperiments class >> allMethodsIncluding: aLiteralKind [
 	^ self countMethodsMatching: (self literalsPatterns at: aLiteralKind)
