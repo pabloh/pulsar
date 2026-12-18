@@ -48,7 +48,8 @@ MemoryExperiments class >> allCompiledMethodsDo: aBlock [
 	"Skip methods from Blast/Pulsar"
 	self allClassesTraitsAndMetaClasesDo: [ :aBehavior | | packageName | 
 		packageName := aBehavior package name.		
-		((packageName beginsWith: 'Blast') or: [ packageName beginsWith: 'Pulsar' ]) ifFalse: [
+		((packageName beginsWith: 'Blast') or: [ (packageName beginsWith: 'Pulsar') or: 
+			[ packageName == #BaselineOfPulsar ] ]) ifFalse: [
 			aBehavior methodDictionary do: [ :aMethod | aBlock cull: aMethod ]
 		]
 	]
