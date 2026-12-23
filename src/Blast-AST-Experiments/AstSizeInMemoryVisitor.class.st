@@ -2,13 +2,16 @@
 I measure the size of an AST in bytes. By default I skip formatting metadata.
 Set includeWhitespace to true to count parentheses, punctuation and keyword
 positions, and the source text of literals.
+Use newWithWhitespaceAndSource to also count method source, attached comments
+and the storage allocated for replacements.
 "
 Class {
 	#name : 'AstSizeInMemoryVisitor',
 	#superclass : 'OCProgramNodeVisitor',
 	#instVars : [
 		'result',
-		'includeWhitespace'
+		'includeWhitespace',
+		'includeSource'
 	],
 	#category : 'Blast-AST-Experiments',
 	#package : 'Blast-AST-Experiments'
@@ -19,6 +22,14 @@ AstSizeInMemoryVisitor class >> newWithWhitespace [
 
 	^ self new
 		includeWhitespace: true;
+		yourself
+]
+
+{ #category : 'instance creation' }
+AstSizeInMemoryVisitor class >> newWithWhitespaceAndSource [
+
+	^ self newWithWhitespace
+		includeSource: true;
 		yourself
 ]
 
@@ -40,15 +51,27 @@ AstSizeInMemoryVisitor class >> sizeInMemoryFor: aNodeTree includeWhitespace: aB
 { #category : 'accessing' }
 AstSizeInMemoryVisitor >> addCollectionSizeToResult: aCollection [
 
-	result := result + aCollection sizeInMemory
-		+ ((aCollection isMemberOf: OrderedCollection) 
-			ifTrue: [ (aCollection  instVarNamed: #array) sizeInMemory ] ifFalse: 0)
-		+ ((aCollection isMemberOf: SmallDictionary) 
-			ifTrue: [ (aCollection  instVarNamed: #keys) sizeInMemory 
-						+ (aCollection  instVarNamed: #values) sizeInMemory ]
-			ifFalse: 0)
-	
-	
+	self addObjectSizeToResult: aCollection.
+	((aCollection isKindOf: OrderedCollection) or: [ aCollection isKindOf: IdentityDictionary ]) ifTrue: [
+		self addObjectSizeToResult: (aCollection instVarNamed: #array)
+	].
+	(aCollection isMemberOf: SmallDictionary) ifTrue: [
+		self addObjectSizeToResult: (aCollection instVarNamed: #keys).
+		self addObjectSizeToResult: (aCollection instVarNamed: #values)
+	]
+]
+
+{ #category : 'measuring' }
+AstSizeInMemoryVisitor >> addCommentsSizeToResultFor: aNode [
+
+	aNode propertyAt: #comments ifPresent: [ :comments |
+		self addCollectionSizeToResult: (aNode instVarNamed: #properties).
+		self addCollectionSizeToResult: comments.
+		comments do: [ :comment |
+			self addObjectSizeToResult: comment.
+			self addObjectSizeToResult: comment contents
+		]
+	]
 ]
 
 { #category : 'accessing' }
@@ -65,7 +88,8 @@ AstSizeInMemoryVisitor >> addKeywordsPositionsToResultFor: aNode [
 { #category : 'accessing' }
 AstSizeInMemoryVisitor >> addNodeSizeToResult: aTreeNode [
 
-	result := result + aTreeNode sizeInMemory
+	result := result + aTreeNode sizeInMemory.
+	self ifIncludeSource: [ self addCommentsSizeToResultFor: aTreeNode ]
 ]
 
 { #category : 'accessing' }
@@ -85,6 +109,17 @@ AstSizeInMemoryVisitor >> addParenthesisSizeToResultFor: aNode [
 	]
 ]
 
+{ #category : 'measuring' }
+AstSizeInMemoryVisitor >> addSourceSizeToResultFor: aMethodNode [
+
+	aMethodNode source ifNotNil: [ :source | self addObjectSizeToResult: source ].
+	#(replacements nodeReplacements) do: [ :name |
+		(aMethodNode instVarNamed: name) ifNotNil: [ :collection |
+			self addCollectionSizeToResult: collection
+		]
+	]
+]
+
 { #category : 'visiting' }
 AstSizeInMemoryVisitor >> addValueSizeToResult:  aValue [
 	
@@ -95,9 +130,21 @@ AstSizeInMemoryVisitor >> addValueSizeToResult:  aValue [
 ]
 
 { #category : 'controlling' }
+AstSizeInMemoryVisitor >> ifIncludeSource: aBlock [
+
+	includeSource ifTrue: aBlock
+]
+
+{ #category : 'controlling' }
 AstSizeInMemoryVisitor >> ifIncludeWhitespace: aBlock [
 
 	includeWhitespace ifTrue: aBlock
+]
+
+{ #category : 'accessing' }
+AstSizeInMemoryVisitor >> includeSource: aBoolean [
+
+	includeSource := aBoolean
 ]
 
 { #category : 'accessing' }
@@ -111,7 +158,8 @@ AstSizeInMemoryVisitor >> initialize [
 
 	super initialize.
 	result := 0.
-	includeWhitespace := false
+	includeWhitespace := false.
+	includeSource := false
 ]
 
 { #category : 'accessing' }
@@ -228,13 +276,12 @@ AstSizeInMemoryVisitor >> visitMethodNode: aMethodNode [
 	"Ignore measuring: 
 		- scope: specific for semantic analisys	
 		- selector: is a Symbol
-		- source: because we want to reproduce it
-		- replacements and nodeReplacements: specific for refactoring
 		- compilationToContext: specific for compiler
 		- bcToASTCache: specific for debugger"
 
 	self addNodeSizeToResult: aMethodNode.
 	self ifIncludeWhitespace: [ self addKeywordsPositionsToResultFor: aMethodNode ].
+	self ifIncludeSource: [ self addSourceSizeToResultFor: aMethodNode ].
 	self addCollectionSizeToResult: aMethodNode arguments.
 	self addCollectionSizeToResult: aMethodNode pragmas.
 	

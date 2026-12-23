@@ -7,6 +7,16 @@ Class {
 }
 
 { #category : 'helpers' }
+AstSizeInMemoryVisitorTest >> assert: aMethod addsSourceSize: expectedBytes [
+
+	self
+		assert: (AstSizeInMemoryVisitor newWithWhitespaceAndSource
+			visitNode: aMethod;
+			result)
+		equals: (AstSizeInMemoryVisitor sizeInMemoryFor: aMethod includeWhitespace: true) + expectedBytes
+]
+
+{ #category : 'helpers' }
 AstSizeInMemoryVisitorTest >> assert: aNode addsWhitespaceSize: expectedBytes [
 
 	self
@@ -48,6 +58,30 @@ AstSizeInMemoryVisitorTest >> testCascadeAndMessagePositions [
 ]
 
 { #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testCommentsOnMethodAndNestedBlock [
+
+	| method block expected |
+	method := OCParser parseMethod: 'example "first" "second" ^ [ "nested" nil ]'.
+	method clearReplacements; clearNodeReplacements.
+	block := method body statements first value.
+	self assert: method comments size equals: 2.
+	self assert: block comments size equals: 1.
+
+	expected := method source sizeInMemory.
+	{ method. block } do: [ :node | | properties |
+		properties := node instVarNamed: #properties.
+		expected := expected + properties sizeInMemory
+			+ (properties instVarNamed: #keys) sizeInMemory
+			+ (properties instVarNamed: #values) sizeInMemory
+			+ node comments sizeInMemory.
+		node comments do: [ :comment |
+			expected := expected + comment sizeInMemory + comment contents sizeInMemory
+		]
+	].
+	self assert: method addsSourceSize: expected
+]
+
+{ #category : 'tests' }
 AstSizeInMemoryVisitorTest >> testLiteralValueIsCountedWithoutWhitespaceByDefault [
 
 	| literal expected |
@@ -79,4 +113,34 @@ AstSizeInMemoryVisitorTest >> testMethodAndPragmaPositions [
 		(self collectionSize: method keywordsPositions)
 		+ (self collectionSize: method pragmas first keywordsPositions)
 		+ (self collectionSize: method body periods)
+]
+
+{ #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testMethodSourceIsCountedOnceWhenPresent [
+
+	| method |
+	method := OCParser parseMethod: 'example: arg ^ (arg + 1) squared'.
+	method clearReplacements; clearNodeReplacements.
+	self assert: method addsSourceSize: method source sizeInMemory.
+
+	method source: nil.
+	self assert: method addsSourceSize: 0
+]
+
+{ #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testReplacementCollectionsAndBackingArrays [
+
+	| method replacements nodeReplacements replacementsSize nodeReplacementsSize |
+	method := OCParser parseMethod: 'example ^ nil'.
+	method source: nil.
+	replacements := method instVarNamed: #replacements.
+	nodeReplacements := method instVarNamed: #nodeReplacements.
+	replacementsSize := replacements sizeInMemory + (replacements instVarNamed: #array) sizeInMemory.
+	nodeReplacementsSize := nodeReplacements sizeInMemory + nodeReplacements array sizeInMemory.
+
+	self assert: method addsSourceSize: replacementsSize + nodeReplacementsSize.
+	method clearReplacements.
+	self assert: method addsSourceSize: nodeReplacementsSize.
+	method clearNodeReplacements.
+	self assert: method addsSourceSize: 0
 ]

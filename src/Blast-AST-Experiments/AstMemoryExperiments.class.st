@@ -93,6 +93,15 @@ AstMemoryExperiments class >> allMethodsAstsSizeInMemory [
 ]
 
 { #category : 'souce code space' }
+AstMemoryExperiments class >> allMethodsAstsWithFormatingAndSourceSizeInMemory [
+	| visitor |
+
+	visitor := AstSizeInMemoryVisitor newWithWhitespaceAndSource.
+	self allMethodsAstsDo: [ :ast | visitor visitNode: ast ].
+	^ visitor result
+]
+
+{ #category : 'souce code space' }
 AstMemoryExperiments class >> allMethodsAstsWithFormatingSizeInMemory [
 	|res|
 	res :=0.
