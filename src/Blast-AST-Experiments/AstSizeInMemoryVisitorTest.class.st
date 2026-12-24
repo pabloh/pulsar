@@ -128,6 +128,19 @@ AstSizeInMemoryVisitorTest >> testMethodSourceIsCountedOnceWhenPresent [
 ]
 
 { #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testOnlySharedEmptyArrayIsSkipped [
+
+	| visitor emptyArray |
+	visitor := AstSizeInMemoryVisitor new.
+	visitor addCollectionSizeToResult: Array empty.
+	self assert: visitor result equals: 0.
+
+	emptyArray := Array new: 0.
+	visitor addCollectionSizeToResult: emptyArray.
+	self assert: visitor result equals: emptyArray sizeInMemory
+]
+
+{ #category : 'tests' }
 AstSizeInMemoryVisitorTest >> testReplacementCollectionsAndBackingArrays [
 
 	| method replacements nodeReplacements replacementsSize nodeReplacementsSize |
@@ -135,7 +148,10 @@ AstSizeInMemoryVisitorTest >> testReplacementCollectionsAndBackingArrays [
 	method source: nil.
 	replacements := method instVarNamed: #replacements.
 	nodeReplacements := method instVarNamed: #nodeReplacements.
-	replacementsSize := replacements sizeInMemory + (replacements instVarNamed: #array) sizeInMemory.
+	replacementsSize := replacements sizeInMemory
+		+ (replacements instVarNamed: #array) sizeInMemory
+		+ replacements sortBlock sizeInMemory
+		+ (Context byteSizeOfInstanceOfSize: (OCMethodNode >> #initialize) frameSize).
 	nodeReplacementsSize := nodeReplacements sizeInMemory + nodeReplacements array sizeInMemory.
 
 	self assert: method addsSourceSize: replacementsSize + nodeReplacementsSize.

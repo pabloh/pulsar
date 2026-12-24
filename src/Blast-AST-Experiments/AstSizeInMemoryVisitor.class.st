@@ -3,7 +3,7 @@ I measure the size of an AST in bytes. By default I skip formatting metadata.
 Set includeWhitespace to true to count parentheses, punctuation and keyword
 positions, and the source text of literals.
 Use newWithWhitespaceAndSource to also count method source, attached comments
-and the storage allocated for replacements.
+and replacement storage, including the sort block and its outer context.
 "
 Class {
 	#name : 'AstSizeInMemoryVisitor',
@@ -51,6 +51,8 @@ AstSizeInMemoryVisitor class >> sizeInMemoryFor: aNodeTree includeWhitespace: aB
 { #category : 'accessing' }
 AstSizeInMemoryVisitor >> addCollectionSizeToResult: aCollection [
 
+	"The parser reuses the image's empty array for absent arguments and pragmas."
+	aCollection == Array empty ifTrue: [ ^ self ].
 	self addObjectSizeToResult: aCollection.
 	((aCollection isKindOf: OrderedCollection) or: [ aCollection isKindOf: IdentityDictionary ]) ifTrue: [
 		self addObjectSizeToResult: (aCollection instVarNamed: #array)
@@ -110,13 +112,25 @@ AstSizeInMemoryVisitor >> addParenthesisSizeToResultFor: aNode [
 ]
 
 { #category : 'measuring' }
+AstSizeInMemoryVisitor >> addSortBlockSizeToResult: aBlock [
+
+	self addObjectSizeToResult: aBlock.
+	aBlock outerContext ifNotNil: [ :context |
+		"Context>>basicSize reports the active stack depth. The image stores the full frame."
+		result := result + (context class byteSizeOfInstanceOfSize: context compiledCode frameSize)
+	]
+]
+
+{ #category : 'measuring' }
 AstSizeInMemoryVisitor >> addSourceSizeToResultFor: aMethodNode [
 
 	aMethodNode source ifNotNil: [ :source | self addObjectSizeToResult: source ].
-	#(replacements nodeReplacements) do: [ :name |
-		(aMethodNode instVarNamed: name) ifNotNil: [ :collection |
-			self addCollectionSizeToResult: collection
-		]
+	(aMethodNode instVarNamed: #replacements) ifNotNil: [ :replacements |
+		self addCollectionSizeToResult: replacements.
+		replacements sortBlock ifNotNil: [ :block | self addSortBlockSizeToResult: block ]
+	].
+	(aMethodNode instVarNamed: #nodeReplacements) ifNotNil: [ :nodeReplacements |
+		self addCollectionSizeToResult: nodeReplacements
 	]
 ]
 
