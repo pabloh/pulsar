@@ -29,7 +29,8 @@ MemorySizeVisitorTest >> testArrayNode [
 	self assert: measuredMemory equals: 8 quadWords  "Layout"
                + (4 + 11) quadWords "statements: 1 OrderedCollection"
                + (8 * 2) quadWords "2 Integer Nodes"
-		+ ((8 + 2) + 8 + 8 + 6) quadWords "#a -> 99 : 1 Message Node"
+		+ OCMessageNode byteSizeOfInstance "#a -> 99"
+		+ (2 + 8 + 8 + 6) quadWords "arguments array, symbol node, integer node and selector"
 	
 ]
 
@@ -84,15 +85,18 @@ MemorySizeVisitorTest >> testCascadeNode [
 
 	self assert: measuredMemory equals: (6 quadWords) "Layout"
                + ((4 + 4) quadWords)  "messages: 1 OrderedCollection"
-               + (((8 + 2) quadWords) "var inspect: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "var inspect"
+			+ 2 quadWords "Empty arguments array"
 			+ (7 quadWords) "Receiver: 1 Variable Node"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 		)
-		+ (((8 + 8) quadWords) "; add: 2: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "add: 2"
+			+ 8 quadWords "Arguments collection"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 			+ (8 quadWords) "Arguments: 1 Integer Node"
 		)
-               + (((8 + 2) quadWords) ";yourself: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "yourself"
+			+ 2 quadWords "Empty arguments array"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 		)
 ]
@@ -129,7 +133,8 @@ MemorySizeVisitorTest >> testFormatedArrayNode [
 	self assert: measuredMemory equals: 8 quadWords  "Layout"
                + (4 + 11) quadWords "statements: 1 OrderedCollection"
                + ((8 + 2) * 2) quadWords "2 Integer Nodes"
-		+ ((8 + 2) + (8 + 2) + (8 + 2) + 6 + 2 + 2) quadWords "#a -> 99 : 1 Message Node"
+		+ OCMessageNode byteSizeOfInstance "#a -> 99"
+		+ (2 + (8 + 2) + (8 + 2) + 6 + 2 + 2) quadWords "arguments array, literals, selector and positions"
 		+ (15 quadWords) "1 OrderedCollection for 2 periods"
 ]
 
@@ -159,19 +164,22 @@ MemorySizeVisitorTest >> testFormatedCascadeNode [
 
 	self assert: measuredMemory equals: (6 quadWords) "Layout"
                + ((4 + 4) quadWords)  "messages: 1 OrderedCollection"
-               + (((8 + 2) quadWords) "var inspect: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "var inspect"
+			+ 2 quadWords "Empty arguments array"
 			+ (7 quadWords) "Receiver: 1 Variable Node"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 			+ (2 quadWords)  "1 IntegerArray for keywordPositions"
 			+ (2 quadWords)  "1 IntegerArray for SelectorNode's keywordPositions"
 		)
-		+ (((8 + 8) quadWords) "; add: 2: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "add: 2"
+			+ 8 quadWords "Arguments collection"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 			+ ((8 + 2) quadWords) "Arguments: 1 Integer Node"
 			+ (2 quadWords)  "1 IntegerArray for keywordPositions"
 			+ (8 quadWords)  "1 IntegerArray for SelectorNode's keywordPositions"
 		)
-               + (((8 + 2) quadWords) ";yourself: 1 Message Node" 
+		+ (OCMessageNode byteSizeOfInstance "yourself"
+			+ 2 quadWords "Empty arguments array"
 			+ (6 quadWords) "Selector: 1 Selector Node"
 			+ (2 quadWords)  "1 IntegerArray for keywordPositions"			
 			+ (2 quadWords)  "1 IntegerArray for SelectorNode's keywordPositions"
@@ -240,7 +248,7 @@ MemorySizeVisitorTest >> testFormatedMessageNode [
 	ast := RBParser parseExpression: 'var add: 2'.
 	measuredMemory := (visitorWithWhitespace visitNode: ast) measuredSize.
 
-	self assert: measuredMemory  equals: 8 quadWords "Layout"
+	self assert: measuredMemory equals: OCMessageNode byteSizeOfInstance
                + (4 + 4) quadWords "Arguments: 1 OrderedCollection"
               + 7 quadWords "Receiver: VariableNode"
 		+ (6 + 8) quadWords "Selector: SelectorNode"
@@ -255,7 +263,7 @@ MemorySizeVisitorTest >> testFormatedMethodNode [
 	ast := RBParser parseMethod:  'foobar ^1' . 	
 	measuredMemory := (visitorWithWhitespace visitNode: ast) measuredSize.
 	
-	self assert: measuredMemory equals: (14 quadWords) "Layout"
+	self assert: measuredMemory equals: OCMethodNode byteSizeOfInstance
 		+ (2 quadWords) "arguments: 1 Array"
 		+ (2 quadWords) "pragmas: 1 Array"
 		+ (((8 + (15 * 2)) quadWords) "Body: Sequence Node" "^8"
@@ -277,10 +285,11 @@ MemorySizeVisitorTest >> testFormatedMethodNodeWithPragma [
 	ast := RBParser parseMethod:  'foobar < qux: 6 > ^8'.
 	measuredMemory := (visitorWithWhitespace visitNode: ast) measuredSize.
 	
-	self assert: measuredMemory equals: 14 quadWords"Layout"
+	self assert: measuredMemory equals: OCMethodNode byteSizeOfInstance
 		+ (2 quadWords) "arguments: 1 Array"
 		+ (15 quadWords) "pragmas: 1 OrderedCollection"
-		+ ((8 + 7 + (8 + 2)) quadWords) "< qux: 6 >: 1 Pragma Node"
+		+ OCPragmaNode byteSizeOfInstance "< qux: 6 >"
+		+ (7 + (8 + 2)) quadWords "Arguments collection and integer node with source text"
 		+ (((8 + (15 * 2)) quadWords) "Body: Sequence Node" "^8"
 			+ ((5 quadWords) "1 Return node"
 				+ (8 + 2) quadWords "1 Integer node"
@@ -371,8 +380,8 @@ MemorySizeVisitorTest >> testLiteralArrayNode [
 	ast := RBParser parseExpression: '#(45 ''hello'')'.
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 
-	self assert: measuredMemory equals: (8 quadWords) "Layout"
-		+ (10 quadWords) "contents: 1 Array" 
+	self assert: measuredMemory equals: OCLiteralArrayNode byteSizeOfInstance
+		+ (10 quadWords) "contents: 1 OrderedCollection and backing array"
 		+ (8 quadWords) "1 Integer Node"
 		+ (10 quadWords) "1 String Node"
 ]
@@ -384,8 +393,8 @@ MemorySizeVisitorTest >> testLiteralArrayNodeForByteArray [
 	ast := RBParser parseExpression: '#[23 24 25]'.
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 
-	self assert: measuredMemory equals: 8 quadWords "Layout"
-		+ 4 quadWords "contents: 1 Array" 
+	self assert: measuredMemory equals: OCLiteralArrayNode byteSizeOfInstance
+		+ 4 quadWords "contents: 1 Array"
 		+ (8 * 3) quadWords  "3 Integer Nodes"
 ]
 
@@ -507,7 +516,7 @@ MemorySizeVisitorTest >> testMessageNode [
 	ast := RBParser parseExpression: 'var add: 2'.
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 
-	self assert: measuredMemory equals: 8 quadWords "Layout"
+	self assert: measuredMemory equals: OCMessageNode byteSizeOfInstance
                + (4 + 4) quadWords "Arguments: 1 OrderedCollection"
                + 7 quadWords "Receiver: VariableNode"
 		+ 6 quadWords "Selector: SelectorNode"
@@ -521,7 +530,7 @@ MemorySizeVisitorTest >> testMethodNode [
 	ast := RBParser parseMethod:  'foobar ^1' . 	
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 	
-	self assert: measuredMemory equals: (14 quadWords) "Layout"
+	self assert: measuredMemory equals: OCMethodNode byteSizeOfInstance
 		+ (2 quadWords) "arguments: 1 Array"
 		+ (2 quadWords) "pragmas: 1 Array"
 		+ (((8 + (15 * 2)) quadWords) "Body: Sequence Node" "^8"
@@ -541,7 +550,7 @@ MemorySizeVisitorTest >> testMethodNodeWithArguments [
 	ast := RBParser parseMethod:  'foobar: var ^var' . 	
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 	
-	self assert: measuredMemory equals: 14 quadWords "Layout"
+	self assert: measuredMemory equals: OCMethodNode byteSizeOfInstance
 		+ (7 quadWords) "arguments: 1 OrderedCollection"
 		+ (2 quadWords) "pragmas: 1 Array"
                + (7 quadWords) "var: 1 VariableNode"
@@ -562,10 +571,11 @@ MemorySizeVisitorTest >> testMethodNodeWithPragma [
 	ast := RBParser parseMethod:  'foobar < qux: 6 > ^8'.
 	measuredMemory := (visitor visitNode: ast) measuredSize.
 	
-	self assert: measuredMemory equals: 14 quadWords"Layout"
+	self assert: measuredMemory equals: OCMethodNode byteSizeOfInstance
 		+ (2 quadWords) "arguments: 1 Array"
 		+ (15 quadWords) "pragmas: 1 OrderedCollection"
-		+ ((8 + 7 + 8) quadWords) "< qux: 6 >: 1 Pragma Node"
+		+ OCPragmaNode byteSizeOfInstance "< qux: 6 >"
+		+ (7 + 8) quadWords "Arguments collection and integer node"
 		+ (((8 + (15 * 2)) quadWords) "Body: Sequence Node" "^8"
 			+ ((5 quadWords) "1 Return node"
 				+ (8 quadWords) "1 Integer node"
