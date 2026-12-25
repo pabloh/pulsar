@@ -486,7 +486,7 @@ AstMemoryExperiments class >> saveMethodsAstsAtTheImageWithNoComments [
 	methodsAsts := OrderedCollection new: self allDefinedMethodsCount.
 	
 	self allMethodsAstsDo: [ :ast |		
-		AstNodeProcessor  clearComments: ast.
+		AstNodeProcessor  clearProperties: ast.
 		ast source: nil.
 		ast clearReplacements.
 		ast clearNodeReplacements.

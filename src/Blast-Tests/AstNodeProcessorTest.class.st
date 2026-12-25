@@ -1,9 +1,8 @@
 Class {
 	#name : 'AstNodeProcessorTest',
 	#superclass : 'TestCase',
-	#category : 'Blast-AST-Experiments-Tests',
-	#package : 'Blast-AST-Experiments',
-	#tag : 'Tests'
+	#category : 'Blast-Tests',
+	#package : 'Blast-Tests'
 }
 
 { #category : 'tests' }

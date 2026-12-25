@@ -37,8 +37,8 @@ emptyBitList
 
 "
 Class {
-	#name : #BTBitListTests,
-	#superclass : #TestCase,
+	#name : 'BTBitListTests',
+	#superclass : 'TestCase',
 	#instVars : [
 		'bitList5',
 		'bitList',
@@ -54,10 +54,11 @@ Class {
 	#classInstVars : [
 		'bitList'
 	],
-	#category : #'Blast-Tests'
+	#category : 'Blast-Tests',
+	#package : 'Blast-Tests'
 }
 
-{ #category : #running }
+{ #category : 'running' }
 BTBitListTests >> setUp [
 
 	bitList := BTBitList new.
@@ -72,7 +73,7 @@ BTBitListTests >> setUp [
 	bitListb1 :=  BTBitList  value: 2r1 width: 1.
 ]
 
-{ #category : #'tests - adding' }
+{ #category : 'tests - adding' }
 BTBitListTests >> testAppend [
 
 	bitList7 append: bitListb01.
@@ -82,7 +83,7 @@ BTBitListTests >> testAppend [
 	self assert: bitList7 equals: (BTBitList value: 16rD7 width: 8).
 ]
 
-{ #category : #'tests - adding' }
+{ #category : 'tests - adding' }
 BTBitListTests >> testAppendBitsFromInteger [
 	
 	bitList7 appendBits: 3 from: 16r15.
@@ -96,7 +97,7 @@ BTBitListTests >> testAppendBitsFromInteger [
 	self assert: bitListb11 width equals: 32.
 ]
 
-{ #category : #'tests - adding' }
+{ #category : 'tests - adding' }
 BTBitListTests >> testAppendBitsFromIntegerToEmptyList [
 	
 	emptyBitList appendBits: 6 from: 20.
@@ -105,14 +106,14 @@ BTBitListTests >> testAppendBitsFromIntegerToEmptyList [
 	self assert: emptyBitList width equals: 6.
 ]
 
-{ #category : #'tests - adding' }
+{ #category : 'tests - adding' }
 BTBitListTests >> testAppendToEmptyList [
 
 	emptyBitList append: bitList5.
 	self assert: emptyBitList equals: bitList5.
 ]
 
-{ #category : #'tests - testing' }
+{ #category : 'tests - testing' }
 BTBitListTests >> testBeginsWith [
 
 	self assert: (bitList23 beginsWith: bitListb11).
@@ -124,7 +125,7 @@ BTBitListTests >> testBeginsWith [
 	self deny: (bitList23 beginsWith: bitList023).
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testBitAt [
 
 	self assert: (bitList5 bitAt: 1) equals: 1.
@@ -132,7 +133,7 @@ BTBitListTests >> testBitAt [
 	self assert: (bitList5 bitAt: 3) equals: 1.
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testBitAtPut [
 
 	self assert: (bitList5 bitAt: 2) equals: 0.
@@ -144,14 +145,14 @@ BTBitListTests >> testBitAtPut [
 	self assert: (bitList5 bitAt: 3) equals: 0
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testBitListFrom [
 
 	self assert: (bitList23 bitListFrom: 1 to: 4) equals: bitList7.
 	self assert: (bitList23 bitListFrom: 5 to: 6) equals: bitListb01
 ]
 
-{ #category : #tests }
+{ #category : 'tests' }
 BTBitListTests >> testBitMaskFor [
 
 	self assert: (bitList bitMaskFor: 1) equals: 2r1.
@@ -160,7 +161,7 @@ BTBitListTests >> testBitMaskFor [
 	self assert: (bitList bitMaskFor: 64) equals: 16rFFFFFFFFFFFFFFFF.
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testBitsFromTo [
 
 	self assert: (bitList23 bitsFrom: 1 to: 1) equals: 1.
@@ -169,7 +170,7 @@ BTBitListTests >> testBitsFromTo [
 	self assert: (bitList23 bitsFrom: 4 to: 6) equals: 2.
 ]
 
-{ #category : #'tests - testing' }
+{ #category : 'tests - testing' }
 BTBitListTests >> testBitsFromToEquals [
 	
 	self assert: (bitList23 bitsFrom: 2 to: 4 equals: 3).
@@ -180,14 +181,14 @@ BTBitListTests >> testBitsFromToEquals [
 
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testBitsFromToWithWrongRange [
 
 	self should: [ bitList23 bitsFrom: 4 to: 7 ] raise: SubscriptOutOfBounds.
 	self should: [ bitList23 bitsFrom: 4 to: 35 ] raise: SubscriptOutOfBounds.
 ]
 
-{ #category : #'tests - initialization' }
+{ #category : 'tests - initialization' }
 BTBitListTests >> testDefaultInitialization [
 	| newBitList |
 	newBitList := BTBitList new.
@@ -196,7 +197,7 @@ BTBitListTests >> testDefaultInitialization [
 	self assert: bitList width equals: 0
 ]
 
-{ #category : #tests }
+{ #category : 'tests' }
 BTBitListTests >> testEquals [
 
 	self assert: (bitList23 = bitList23).
@@ -207,7 +208,7 @@ BTBitListTests >> testEquals [
 	self deny: (bitList23 = (BTBitList value: 21 width: 6)).
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testFirstBits [
 
 	self assert: (bitList23 firstBits: 1) equals: 1.
@@ -218,13 +219,13 @@ BTBitListTests >> testFirstBits [
 
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testFirstBitsWithMoreBitsThanAvailable [
 
 	self should: [ bitList23 firstBits: 8 ] raise: SubscriptOutOfBounds.
 ]
 
-{ #category : #'tests - initialization' }
+{ #category : 'tests - initialization' }
 BTBitListTests >> testInitializationWithParams [
 	bitList value: 5 width: 4.
 	
@@ -232,7 +233,7 @@ BTBitListTests >> testInitializationWithParams [
 	self assert: bitList width equals: 4
 ]
 
-{ #category : #'tests - accessing' }
+{ #category : 'tests - accessing' }
 BTBitListTests >> testIsSetBitAt [
 
 	self assert: (bitList5 isSetBitAt: 1).
@@ -240,7 +241,7 @@ BTBitListTests >> testIsSetBitAt [
 	self assert: (bitList5 isSetBitAt: 3).
 ]
 
-{ #category : #'tests - testing' }
+{ #category : 'tests - testing' }
 BTBitListTests >> testPrefixCodeCompatibilityisFalseWhenOneIsAPrefixOfTheOther [
 
 	self deny: (bitListb01 isPrefixCodeCompatible: bitListb01).
@@ -248,14 +249,14 @@ BTBitListTests >> testPrefixCodeCompatibilityisFalseWhenOneIsAPrefixOfTheOther [
 	self deny: (bitListb01 isPrefixCodeCompatible: bitListb1).
 ]
 
-{ #category : #'tests - testing' }
+{ #category : 'tests - testing' }
 BTBitListTests >> testPrefixCodeCompatibilityisTrueWhenNoneIsAPrefixOfTheOther [
 
 	self assert: (bitListb0 isPrefixCodeCompatible: bitListb01).
 	self assert: (bitListb01 isPrefixCodeCompatible: bitListb0).
 ]
 
-{ #category : #'tests - removing' }
+{ #category : 'tests - removing' }
 BTBitListTests >> testRemoveFirstBitsList [
 	| result |
 	result := bitList023 removeFirstBitList: 3.
@@ -265,7 +266,7 @@ BTBitListTests >> testRemoveFirstBitsList [
 	self assert: result equals: (BTBitList value: 7 width:3).
 ]
 
-{ #category : #'tests - removing' }
+{ #category : 'tests - removing' }
 BTBitListTests >> testRemoveFirstBitsToEmptyBitList [
 	bitList23 removeFirstBits: 6.
 	
@@ -274,7 +275,7 @@ BTBitListTests >> testRemoveFirstBitsToEmptyBitList [
 
 ]
 
-{ #category : #'tests - removing' }
+{ #category : 'tests - removing' }
 BTBitListTests >> testRemoveFirstBitsUntilEmpty [
 	| result |
 	result := bitList023 removeFirstBits: 4.
@@ -290,7 +291,7 @@ BTBitListTests >> testRemoveFirstBitsUntilEmpty [
 
 ]
 
-{ #category : #'tests - testing' }
+{ #category : 'tests - testing' }
 BTBitListTests >> testfirstBitsEquals [
 
 	self assert: (bitList23 firstBits: 3 equals: 7).

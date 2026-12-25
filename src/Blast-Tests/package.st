@@ -1,1 +1,1 @@
-Package { #name : #'Blast-Tests' }
+Package { #name : 'Blast-Tests' }
