@@ -28,3 +28,16 @@ AstNodeProcessorTest >> testClearProperties [
 	].
 	self assert: (block propertyAt: #custom) equals: 42
 ]
+
+{ #category : 'tests' }
+AstNodeProcessorTest >> testClearPropertiesOnNestedParseErrors [
+
+	| tree errors |
+	tree := OCParser parseFaultyExpression: '(1 +'.
+	errors := tree allChildren select: [ :node | node hasProperty: #notices ].
+	self assert: errors size equals: 2.
+
+	AstNodeProcessor clearProperties: tree.
+
+	errors do: [ :node | self deny: (node hasProperty: #notices) ]
+]

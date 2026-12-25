@@ -124,6 +124,13 @@ AstNodeProcessor >> visitCascadeNode: aCascadeNode [
 ]
 
 { #category : 'visiting' }
+AstNodeProcessor >> visitEnglobingErrorNode: anErrorNode [
+
+	self process: anErrorNode.
+	super visitEnglobingErrorNode: anErrorNode
+]
+
+{ #category : 'visiting' }
 AstNodeProcessor >> visitLiteralArrayNode: aRBLiteralArrayNode [ 
 	self process: aRBLiteralArrayNode.
 	super visitLiteralArrayNode: aRBLiteralArrayNode 
@@ -148,6 +155,12 @@ AstNodeProcessor >> visitMethodNode: aMethodNode [
 ]
 
 { #category : 'visiting' }
+AstNodeProcessor >> visitParseErrorNode: anErrorNode [
+
+	self process: anErrorNode
+]
+
+{ #category : 'visiting' }
 AstNodeProcessor >> visitPragmaNode: aPragmaNode [
 	self process: aPragmaNode.
 	super visitPragmaNode: aPragmaNode
@@ -157,6 +170,12 @@ AstNodeProcessor >> visitPragmaNode: aPragmaNode [
 AstNodeProcessor >> visitReturnNode: aReturnNode [ 
 	self process: aReturnNode.
 	super visitReturnNode: aReturnNode 
+]
+
+{ #category : 'visiting' }
+AstNodeProcessor >> visitSelectorNode: aSelectorNode [
+
+	self process: aSelectorNode
 ]
 
 { #category : 'visiting' }
