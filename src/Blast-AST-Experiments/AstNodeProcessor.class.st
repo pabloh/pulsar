@@ -19,6 +19,22 @@ Class {
 }
 
 { #category : 'transform' }
+AstNodeProcessor class >> clearProperties: aNodeTree [
+	"Remove comments and notices while preserving other node properties."
+
+	| clear |
+	clear := [ :node |
+		node removeProperty: #comments ifAbsent: [ ].
+		node removeProperty: #notices ifAbsent: [ ]
+	].
+	aNodeTree nodesDo: [ :node |
+		clear value: node.
+		"Message selectors are not included in OCMessageNode>>children."
+		node isMessage ifTrue: [ clear value: node selectorNode ]
+	]
+]
+
+{ #category : 'transform' }
 AstNodeProcessor class >> clearComments: aNodeTree [ 
 
 	self forEachNodeAt: aNodeTree do: [ :aNode | aNode comments: nil ] .

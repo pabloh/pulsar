@@ -1,9 +1,9 @@
 "
 I measure the size of an AST in bytes. By default I skip formatting metadata.
 Set includeWhitespace to true to count parentheses, punctuation and keyword
-positions, and the source text of literals.
-Use newWithWhitespaceAndSource to also count method source, attached comments
-and replacement storage, including the sort block and its outer context.
+positions, and separately stored literal source text.
+Use newWithWhitespaceAndSource to also count method source, comments, parser
+notices and replacement storage, including the sort block and its outer context.
 "
 Class {
 	#name : 'AstSizeInMemoryVisitor',
@@ -64,15 +64,12 @@ AstSizeInMemoryVisitor >> addCollectionSizeToResult: aCollection [
 ]
 
 { #category : 'measuring' }
-AstSizeInMemoryVisitor >> addCommentsSizeToResultFor: aNode [
+AstSizeInMemoryVisitor >> addCommentsSizeToResult: comments [
 
-	aNode propertyAt: #comments ifPresent: [ :comments |
-		self addCollectionSizeToResult: (aNode instVarNamed: #properties).
-		self addCollectionSizeToResult: comments.
-		comments do: [ :comment |
-			self addObjectSizeToResult: comment.
-			self addObjectSizeToResult: comment contents
-		]
+	self addCollectionSizeToResult: comments.
+	comments do: [ :comment |
+		self addObjectSizeToResult: comment.
+		self addObjectSizeToResult: comment contents
 	]
 ]
 
@@ -91,7 +88,15 @@ AstSizeInMemoryVisitor >> addKeywordsPositionsToResultFor: aNode [
 AstSizeInMemoryVisitor >> addNodeSizeToResult: aTreeNode [
 
 	result := result + aTreeNode sizeInMemory.
-	self ifIncludeSource: [ self addCommentsSizeToResultFor: aTreeNode ]
+	self ifIncludeSource: [ self addPropertiesSizeToResultFor: aTreeNode ]
+]
+
+{ #category : 'measuring' }
+AstSizeInMemoryVisitor >> addNoticesSizeToResult: notices [
+
+	"The parser's warning messages are shared string literals."
+	self addCollectionSizeToResult: notices.
+	notices do: [ :notice | self addObjectSizeToResult: notice ]
 ]
 
 { #category : 'accessing' }
@@ -109,6 +114,19 @@ AstSizeInMemoryVisitor >> addParenthesisSizeToResultFor: aNode [
 		self addCollectionSizeToResult: aParenthesisList.
 		aParenthesisList do: [ :anInterval |  self addObjectSizeToResult: anInterval ].
 	]
+]
+
+{ #category : 'measuring' }
+AstSizeInMemoryVisitor >> addPropertiesSizeToResultFor: aNode [
+
+	| notices comments |
+	notices := aNode propertyAt: #notices ifAbsent: [ nil ].
+	comments := aNode propertyAt: #comments ifAbsent: [ nil ].
+	(notices isNil and: [ comments isNil ]) ifTrue: [ ^ self ].
+
+	self addCollectionSizeToResult: (aNode instVarNamed: #properties).
+	notices ifNotNil: [ self addNoticesSizeToResult: notices ].
+	comments ifNotNil: [ self addCommentsSizeToResult: comments ]
 ]
 
 { #category : 'measuring' }
@@ -262,13 +280,15 @@ AstSizeInMemoryVisitor >> visitLiteralArrayNode: aRBLiteralArrayNode [
 AstSizeInMemoryVisitor >> visitLiteralValueNode: aLiteralValueNode [
 
 	self addNodeSizeToResult: aLiteralValueNode.
-	
-	self ifIncludeWhitespace: [
+	self ifIncludeWhitespace: [ | sourceText |
 		self addParenthesisSizeToResultFor: aLiteralValueNode.
-		self addValueSizeToResult: aLiteralValueNode sourceText
+		"Reading #sourceText would reconstruct missing text on demand."
+		sourceText := aLiteralValueNode instVarNamed: #sourceText.
+		sourceText == aLiteralValueNode value ifFalse: [
+			self addValueSizeToResult: sourceText
+		]
 	].
-	
-	self addValueSizeToResult: aLiteralValueNode value.
+	self addValueSizeToResult: aLiteralValueNode value
 ]
 
 { #category : 'visiting' }

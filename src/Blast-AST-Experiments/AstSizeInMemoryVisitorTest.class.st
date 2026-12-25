@@ -32,6 +32,18 @@ AstSizeInMemoryVisitorTest >> collectionSize: aCollection [
 		ifFalse: [ 0 ])
 ]
 
+{ #category : 'helpers' }
+AstSizeInMemoryVisitorTest >> noticesAndPropertiesSizeFor: aNode [
+
+	| properties |
+	properties := aNode instVarNamed: #properties.
+	^ properties sizeInMemory
+		+ (properties instVarNamed: #keys) sizeInMemory
+		+ (properties instVarNamed: #values) sizeInMemory
+		+ (self collectionSize: aNode notices)
+		+ (aNode notices sum: #sizeInMemory)
+]
+
 { #category : 'tests' }
 AstSizeInMemoryVisitorTest >> testBlockAndArrayPunctuation [
 
@@ -82,6 +94,18 @@ AstSizeInMemoryVisitorTest >> testCommentsOnMethodAndNestedBlock [
 ]
 
 { #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testLiteralSourceTextIsCountedByIdentity [
+
+	| value literal |
+	value := 'hello'.
+	literal := OCLiteralValueNode value: value start: 1 stop: 5 source: value.
+	self assert: literal addsWhitespaceSize: 0.
+
+	literal := OCLiteralValueNode value: value start: 1 stop: 5 source: value copy.
+	self assert: literal addsWhitespaceSize: value sizeInMemory
+]
+
+{ #category : 'tests' }
 AstSizeInMemoryVisitorTest >> testLiteralValueIsCountedWithoutWhitespaceByDefault [
 
 	| literal expected |
@@ -96,12 +120,21 @@ AstSizeInMemoryVisitorTest >> testLiteralValueIsCountedWithoutWhitespaceByDefaul
 AstSizeInMemoryVisitorTest >> testLiteralWithWhitespaceIncludesParenthesesAndSourceText [
 
 	| literal expected |
-	literal := OCParser parseExpression: '(''hello'')'.
+	literal := OCParser parseExpression: '(16rFF)'.
 	expected := literal sizeInMemory + literal value sizeInMemory
 		+ literal sourceText sizeInMemory
 		+ (self collectionSize: literal parentheses)
 		+ literal parentheses first sizeInMemory.
 	self assert: (AstSizeInMemoryVisitor newWithWhitespace visitNode: literal; result) equals: expected
+]
+
+{ #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testLiteralWithoutStoredSourceText [
+
+	| literal |
+	literal := OCParser parseExpression: '''hello'''.
+	self assert: (literal instVarNamed: #sourceText) isNil.
+	self assert: literal addsWhitespaceSize: 0
 ]
 
 { #category : 'tests' }
@@ -125,6 +158,31 @@ AstSizeInMemoryVisitorTest >> testMethodSourceIsCountedOnceWhenPresent [
 
 	method source: nil.
 	self assert: method addsSourceSize: 0
+]
+
+{ #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testNoticesAndCommentsSharePropertyStorage [
+
+	| method comment |
+	method := OCParser parseMethod: 'example "comment" ^ 1'.
+	method clearReplacements; clearNodeReplacements.
+	method addWarning: 'Warning'.
+	comment := method comments first.
+	self assert: method addsSourceSize: method source sizeInMemory
+		+ (self noticesAndPropertiesSizeFor: method)
+		+ method comments sizeInMemory + comment sizeInMemory + comment contents sizeInMemory
+]
+
+{ #category : 'tests' }
+AstSizeInMemoryVisitorTest >> testNoticesAreCountedOnlyWithSource [
+
+	| node |
+	node := OCParser parseExpression: 'x'.
+	node addWarning: 'First warning'.
+	node addWarning: 'Second warning'.
+	self assert: (AstSizeInMemoryVisitor sizeInMemoryFor: node) equals: node sizeInMemory.
+	self assert: node addsWhitespaceSize: 0.
+	self assert: node addsSourceSize: (self noticesAndPropertiesSizeFor: node)
 ]
 
 { #category : 'tests' }
